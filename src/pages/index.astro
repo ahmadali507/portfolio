@@ -388,6 +388,32 @@ const firstRole = ROLES[0];
   .card {
     position: sticky;
     top: calc(var(--header-h) + var(--space-5) + var(--i) * 1.15rem);
+    transition: transform 600ms var(--ease-expo);
+  }
+
+  /* The hovered card comes to the front of the pile: it rises over the cards stacked on it, lifts,
+     and sheds the shrink and the veil the stack gave it. Moving away lets it settle back. */
+  @media (hover: hover) {
+    .card:hover {
+      z-index: 20;
+      transform: translateY(-0.5rem);
+    }
+
+    .card:hover .card-in {
+      transform: none !important;
+      box-shadow:
+        0 40px 80px -30px rgb(0 0 0 / 0.95),
+        0 0 0 1px color-mix(in srgb, var(--color-trace) 40%, transparent);
+    }
+
+    .card:hover .card-in::after {
+      opacity: 0;
+    }
+
+    /* The other cards step back while one is in front. */
+    .stack:has(.card:hover) .card:not(:hover) .card-in::after {
+      opacity: max(var(--veil, 0), 0.35);
+    }
   }
 
   .card-in {
@@ -404,7 +430,8 @@ const firstRole = ROLES[0];
     overflow: hidden;
     transition:
       border-color 400ms var(--ease-out),
-      background-color 400ms var(--ease-out);
+      background-color 400ms var(--ease-out),
+      box-shadow 600ms var(--ease-out);
   }
 
   /* Under the pointer a card answers: its border takes the accent, a soft light follows the
@@ -520,6 +547,7 @@ const firstRole = ROLES[0];
     background: var(--color-bg);
     opacity: var(--veil, 0);
     pointer-events: none;
+    transition: opacity 400ms var(--ease-out);
   }
 
   .card-top {
