@@ -1,7 +1,8 @@
-import { Color, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Color, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type WebGLRenderTarget } from 'three';
 import type { MotionCore } from '../motion/core';
 import { motion } from '../motion/state';
 import { Quality } from './Quality';
+import { lightStudio } from './world/studio';
 import type { EngineContext, FrameInput, WorldPart } from './types';
 
 /** Clear color (alpha 0). Kept equal to --color-bg so antialiased edges blend toward the page. */
@@ -49,6 +50,7 @@ export class Engine implements EngineContext {
   private readonly canvas: HTMLCanvasElement;
   private readonly input: FrameInput;
   private parts: WorldPart[] = [];
+  private studio: WebGLRenderTarget | null = null;
   private running = false;
   private hidden = false;
   private offscreen = false;
@@ -84,7 +86,9 @@ export class Engine implements EngineContext {
 
     this.nextWidth = host.clientWidth || window.innerWidth;
     this.nextHeight = host.clientHeight || window.innerHeight;
-    this.camera = new PerspectiveCamera(32, this.nextWidth / this.nextHeight, 0.1, 400);
+    // Every part places itself against this camera, so it is set here once and never moved.
+    this.camera = new PerspectiveCamera(30, this.nextWidth / this.nextHeight, 0.1, 400);
+    this.camera.position.set(0, 0, 11);
 
     this.input = {
       dt: 0,
@@ -145,11 +149,18 @@ export class Engine implements EngineContext {
       preserveDrawingBuffer: false,
     });
     renderer.setPixelRatio(pixelRatio);
+    // Reading a program's error log waits for the driver, so only development builds ask for it.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     // Neutral tone mapping keeps glossy highlights from clipping; DOM-matched passes opt out (toneMapped: false).
     renderer.toneMapping = NeutralToneMapping;
     // Two passes per frame (field, then covers): counters are reset once per frame by the Engine.
     renderer.info.autoReset = false;
     return renderer;
+  }
+
+  /** Lights the scene. Parts read the environment when they are built, so this comes before them. */
+  async light(): Promise<void> {
+    this.studio = await lightStudio(this.renderer, this.scene);
   }
 
   add(part: WorldPart): void {
@@ -356,6 +367,8 @@ export class Engine implements EngineContext {
     this.handlers.length = 0;
     for (const part of this.parts) part.dispose();
     this.parts = [];
+    this.scene.environment = null;
+    this.studio?.dispose();
     this.renderer.dispose();
     this.canvas.remove();
   }

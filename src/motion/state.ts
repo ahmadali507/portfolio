@@ -16,6 +16,22 @@ export const motion = {
   workIn: 0,
   workPos: 0,
   workOut: 0,
+  /** Index of the project in front, chosen by scroll. The change itself plays in time. */
+  workActive: 0,
+  /** Skills: 0..1 while the section rises into place, 0..1 while it leaves, and the role in front. */
+  skillIn: 0,
+  skillOut: 0,
+  skill: 0,
+  /** How far through the current role the reader has scrolled, -0.5..0.5. The cube leans with it. */
+  skillLean: 0,
+  /** Tile of the cube, 0..8, whose name is under the pointer in the list, or -1. */
+  skillHover: -1,
+  /** Viewport height the scroll triggers were measured with, in CSS pixels. */
+  view: 1,
+  /** Programs the 3D layer is compiling now. Other GPU work waits for it, because the two share one queue. */
+  compiling: 0,
+  /** Rises each time the page is measured again, so 3D parts re-read the boxes they follow. */
+  layout: 0,
   /** Home hero: index into ROLES of the role being typed, so the 3D object for it comes forward. */
   role: 0,
   /**
@@ -24,10 +40,6 @@ export const motion = {
    */
   key: '',
   keySeq: 0,
-  /** Featured card index a case-study page is about, or -1. */
-  focus: -1,
-  /** Featured card index under the pointer in the DOM (rows, stack cards), or -1. */
-  hover: -1,
   /** Lenis scroll offset and velocity, mirrored each tick. */
   scroll: 0,
   velocity: 0,

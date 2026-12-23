@@ -1,10 +1,11 @@
 ---
-// Featured work as a pinned gallery. With JavaScript, the section pins and scroll turns the 3D
-// spiral of cards (engine/world/Showcase.ts) while this markup shows the project in front.
-// Without JavaScript, or under reduced motion, it is a plain list of projects with their screenshots.
-import Spotlight from './Spotlight.astro';
+// Featured work as a pinned gallery. With JavaScript the section pins and scroll picks the project:
+// its copy rises on the left and its screens arrive on the right, on a deck of 3D panels
+// (engine/world/Screens.ts). Without JavaScript, or under reduced motion, it is a plain list of
+// projects with a still of each. Without WebGL the gallery pins and shows the stills.
+import Screens from './Screens.astro';
 import Todo from './Todo.astro';
-import { patternFor, seedFor, STATUS_LABEL, toneForProject, type Project } from '@/lib/projects';
+import { STATUS_LABEL, type Project } from '@/lib/projects';
 
 interface Props {
   projects: Project[];
@@ -12,10 +13,13 @@ interface Props {
 }
 const { projects, total } = Astro.props;
 const pad = (n: number) => String(n).padStart(2, '0');
+// The widest line of a title, in characters. A dotted name breaks after its dots, so it is the
+// longest part that has to fit the column.
+const fitLen = (title: string) => Math.max(4, ...title.split('.').map((part, k, all) => part.length + (k < all.length - 1 ? 1 : 0)));
 ---
 
-<section id="work" class="work" aria-labelledby="work-title" data-work style={`--n:${projects.length}`}>
-  <div class="pin">
+<section id="work" class="work" aria-labelledby="work-title" data-chapter="Selected work" data-work style={`--n:${projects.length}`}>
+  <div class="pin" data-screens-pin>
     <header class="head page">
       <p class="label">Selected work</p>
       <h2 id="work-title" class="visually-hidden">Selected work</h2>
@@ -31,7 +35,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
       {
         projects.map((p, i) => {
           const d = p.data;
-          const tone = toneForProject(p);
           return (
             <li class="item" data-work-item data-state={i === 0 ? 'active' : 'next'}>
               <span class="ghost" aria-hidden="true">
@@ -41,7 +44,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
                 <p class="label">
                   {STATUS_LABEL[d.status.value]} <Todo when={d.status.placeholder} />
                 </p>
-                <h3 class:list={{ long: d.title.length > 10 }}>
+                <h3 style={`--len:${fitLen(d.title)}`}>
                   <a href={`/work/${p.id}/`}>
                     {d.title.split('.').map((part, k, all) => (k < all.length - 1 ? <Fragment>{part}.<wbr /></Fragment> : part))}
                   </a>
@@ -56,14 +59,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
                   Case study <span class="arrow" aria-hidden="true">→</span>
                 </a>
               </div>
-              <div class="cover" style={`--relief-bg:${tone.base};--relief-ink:${tone.line}`}>
-                <Spotlight slug={p.id} title={d.title} pattern={patternFor(p)} seed={seedFor(p)} />
-              </div>
+              <a class="cover" href={`/work/${p.id}/`} tabindex="-1" data-screens-stage aria-label={`Case study: ${d.title}`}>
+                <Screens slug={p.id} title={d.title} />
+              </a>
             </li>
           );
         })
       }
     </ol>
+
+    <!-- Which screen is in front. The 3D layer writes it; without that layer it stays hidden. -->
+    <div class="page cap-row" aria-hidden="true">
+      <p class="cap" data-screens-cap>
+        <span class="cap-label" data-cap-label></span>
+        <span class="cap-marks"><i data-cap-mark hidden></i><i data-cap-mark hidden></i><i data-cap-mark hidden></i></span>
+        <span class="cap-count" data-cap-count></span>
+      </p>
+    </div>
 
     <footer class="foot page">
       <div class="bar" aria-hidden="true"><span data-work-bar></span></div>
@@ -100,6 +112,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .items {
     display: grid;
     gap: var(--space-8);
+    /* Said again here: the list reset takes the page gutter off any ol. */
+    padding-inline: var(--page-gutter);
   }
 
   .item {
@@ -119,8 +133,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
     justify-items: start;
   }
 
+  /* Every title is sized to fit its column whole: the column width over the title's widest line,
+     at about 0.86em per character of the display face. --len is set per title in the markup. */
   h3 {
-    font-size: clamp(2.75rem, 8vw, 8rem);
+    --col: min(100vw - 2 * var(--page-gutter), 44rem);
+    font-size: clamp(2.25rem, calc(var(--col) / (var(--len, 8) * 0.86)), 7rem);
     font-weight: 700;
     line-height: 0.9;
     letter-spacing: -0.04em;
@@ -128,11 +145,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   h3 a {
     text-decoration: none;
-  }
-
-  /* Long names step down so they never run under the card. */
-  h3.long {
-    font-size: clamp(2.5rem, 5.2vw, 5.5rem);
   }
 
   .summary {
@@ -145,11 +157,18 @@ const pad = (n: number) => String(n).padStart(2, '0');
     color: var(--color-ink-muted);
   }
 
+  /* The still: a plain frame. With the 3D layer the panels take its place (see the end). */
   .cover {
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-card);
+    display: block;
+    aspect-ratio: 2.05;
+    border-radius: 0.75rem;
     overflow: hidden;
-    background: var(--relief-bg);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    text-decoration: none;
+  }
+
+  .cap-row {
+    display: none;
   }
 
   .foot {
@@ -172,15 +191,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: var(--space-8);
     }
+
+    h3 {
+      --col: min(42vw, 38rem);
+    }
   }
 
   /* ---------- live gallery: pinned, one project in front ---------- */
   .work[data-live] {
     height: calc(var(--n) * 100svh);
     padding: 0;
+    /* The section fills the screen, so a link to it lands on its top edge, under the header. */
+    scroll-margin-top: calc(-1 * (var(--header-h) + var(--space-4)));
   }
 
   .work[data-live] .pin {
+    /* Width of the stage the screens stand on; its height follows from their shape. */
+    --stage: min(59vw, 62rem, 130svh);
     position: sticky;
     top: 0;
     height: 100svh;
@@ -207,6 +234,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     position: relative;
     display: block;
     width: 100%;
+    padding: 0;
   }
 
   .work[data-live] .item {
@@ -232,10 +260,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
     font-weight: 700;
     line-height: 0.8;
     letter-spacing: -0.06em;
-    /* A dim fill with a faint accent outline: present enough to read as a number, quiet enough
-       to stay behind the title. */
+    /* A dim fill with a faint accent outline: present enough to read as a number, quiet enough to
+       stay behind the title. The fill paints over the stroke, so the seams where the strokes of a
+       numeral cross do not show. */
     color: color-mix(in srgb, var(--color-ink) 9%, var(--color-bg));
-    -webkit-text-stroke: 1px color-mix(in srgb, var(--color-trace) 34%, transparent);
+    -webkit-text-stroke: 3px color-mix(in srgb, var(--color-trace) 38%, var(--color-bg));
+    paint-order: stroke fill;
     opacity: 0;
     transform: translateY(8%);
     transition:
@@ -250,7 +280,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   .work[data-live] .info {
     position: relative;
-    max-width: min(46%, 38rem);
+    max-width: min(38%, 36rem);
+  }
+
+  .work[data-live] h3 {
+    --col: min(35vw, 36rem);
   }
 
   /* Each line of the project in front rises in turn; the one leaving exits upward. */
@@ -287,12 +321,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
     transition-delay: 240ms;
   }
 
-  /* The cover is the project's spotlight (components/Spotlight.astro), on the right. */
+  /* The stage the panels stand on. It runs a little into the right gutter: the turn of the deck
+     brings that side nearer. */
   .work[data-live] .cover {
     position: absolute;
-    right: 0;
+    right: calc(var(--page-gutter) * -0.5);
     top: 50%;
-    width: min(48%, 56rem);
+    width: var(--stage);
     opacity: 0;
     transform: translateY(-50%) scale(0.94);
     transition:
@@ -305,6 +340,78 @@ const pad = (n: number) => String(n).padStart(2, '0');
     transform: translateY(-50%);
   }
 
+  /* The caption shares the row of the projects and hangs just under the stage. */
+  .work[data-live] .items,
+  .work[data-live] .cap-row {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .work[data-live] .cap-row {
+    display: block;
+    align-self: center;
+    pointer-events: none;
+    transform: translateY(calc(var(--stage) / 2.05 / 2 + 1.75rem));
+  }
+
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: calc(var(--stage) - var(--page-gutter) * 0.5);
+    margin-left: auto;
+    padding-left: 5.5%;
+    font-size: var(--text-small);
+    min-height: 1.5rem;
+  }
+
+  .cap-label {
+    font-weight: 700;
+  }
+
+  .cap-count {
+    color: var(--color-ink-muted);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One mark per screen. The one showing fills in step with the panel's own clock. */
+  .cap-marks {
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  .cap-marks i {
+    position: relative;
+    width: 2.25rem;
+    height: 2px;
+    background: rgb(255 255 255 / 0.2);
+    overflow: hidden;
+  }
+
+  .cap-marks i[hidden] {
+    display: none;
+  }
+
+  .cap-marks i[data-on]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--color-trace);
+    transform-origin: left;
+    animation: mark var(--beat, 6s) linear both;
+  }
+
+  .cap[data-held] i::after {
+    animation-play-state: paused;
+  }
+
+  @keyframes mark {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   .work[data-live] .foot {
     justify-content: space-between;
     align-items: center;
@@ -314,7 +421,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   .work[data-live] .bar {
     display: block;
-    width: min(100%, 26rem);
+    flex: 1;
+    max-width: min(34%, 26rem);
     height: 1px;
     background: var(--color-rule);
   }
@@ -343,9 +451,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
     }
 
     .work[data-live] .cover {
-      top: 4%;
+      top: 0;
       right: 50%;
-      width: 82%;
       transform: translateX(50%) scale(0.94);
     }
 
@@ -353,12 +460,34 @@ const pad = (n: number) => String(n).padStart(2, '0');
       transform: translateX(50%);
     }
 
-    .work[data-live] h3 {
-      font-size: clamp(2.5rem, 12vw, 4rem);
+    .work[data-live] .pin {
+      --stage: 100vw;
     }
 
-    .work[data-live] h3.long {
-      font-size: clamp(2rem, 8.4vw, 3rem);
+    .work[data-live] .cap-row {
+      align-self: start;
+      transform: translateY(calc(var(--stage) / 2.05 + 0.75rem));
     }
+
+    .cap {
+      width: 100%;
+      padding-left: 0;
+    }
+
+    .work[data-live] h3 {
+      --col: calc(100vw - 2 * var(--page-gutter));
+      font-size: clamp(2rem, calc(var(--col) / (var(--len, 8) * 0.86)), 4rem);
+    }
+  }
+
+  /* ---------- the 3D panels are running: the still keeps its place, its link, and its alt text ---------- */
+  :global(html[data-panels='live']) .work[data-live] .cover,
+  :global(html[data-panels='live']) .work[data-live] .item[data-state='active'] .cover {
+    opacity: 0;
+    transition: none;
+  }
+
+  :global(html:not([data-panels='live'])) .cap-row {
+    visibility: hidden;
   }
 </style>

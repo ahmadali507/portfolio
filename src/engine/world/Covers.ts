@@ -8,7 +8,7 @@ import {
   Vector2,
   type WebGLRenderer,
 } from 'three';
-import { SCENES_GLSL } from '../shaders/scenes';
+import { HOLO_GLSL } from '../shaders/holo';
 import { SHOTS_GLSL } from '../shaders/shots';
 import { atlasReady, hasShots, releaseAtlas, shotUniforms } from './shotAtlas';
 import { paletteFor } from '../../lib/palettes';
@@ -50,10 +50,8 @@ void main() {
 // The same motion graphic as the project's 3D card, composited in one pass: the three layers
 // shift against each other with the pointer, so the plate reads as a shallow diorama.
 const fragmentShader = /* glsl */ `
-${SCENES_GLSL}
-#ifdef SHOTS
+${HOLO_GLSL}
 ${SHOTS_GLSL}
-#endif
 ${PALETTE_GLSL}
 
 uniform float uSeed;
@@ -79,25 +77,16 @@ void main() {
   float yTop = uView.y - gl_FragCoord.y / uView.x;
   if (yTop > uCut) discard;
 
-  // Cards keep the bottom fifth for the title; plates show the stage above it, centered.
   float aspect = uSize.x / uSize.y;
-#ifdef SHOTS
   // The browser window fills most of the plate; narrow plates zoom out so it never clips.
   float span = max(0.82, 1.6 / aspect);
   gP = vec2(0.8 + (vUv.x - 0.5) * aspect * span, 0.585 + (vUv.y - 0.5) * span);
-#else
-  gP = vec2(0.8 + (vUv.x - 0.5) * aspect * 0.82, 0.18 + vUv.y * 0.82);
-#endif
   gPar = (uPointer - 0.5) * -0.035 * (0.35 + 0.65 * uHover);
   gL0 = vec4(0.0);
   gL1 = vec4(0.0);
   gL2 = vec4(0.0);
   usePalette();
-#ifdef SHOTS
   runShots(uTime + uSeed * 10.0);
-#else
-  runScene(mod(uTime + uSeed * 10.0, 10.0));
-#endif
   vec3 col = over(gL2, over(gL1, gL0)).rgb;
 
   // Gloss: a soft diagonal sheen that slides with the pointer.
@@ -134,9 +123,13 @@ interface Plate {
   pointerTarget: Vector2;
   bend: number;
   key: string;
-  /** Project whose atlas the current material holds, or empty. */
+  /** Project whose atlas the current material holds. Empty until there is one, and then nothing is drawn. */
   atlas: string;
   listeners: Array<[string, EventListener]>;
+  /** False while the program for the current project compiles; the plate is not drawn until then. */
+  ready: boolean;
+  /** 0..1 fade once it is ready. */
+  fade: number;
 }
 
 /**
@@ -196,12 +189,10 @@ export class Covers implements WorldPart {
 
   private makeMaterial(p: Plate, slug: string, seed: number): ShaderMaterial {
     const pal = paletteFor(slug);
-    const shots = hasShots(slug);
-    p.atlas = shots ? slug : '';
+    p.atlas = slug;
     return new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      defines: shots ? { SCENE: 0, SHOTS: 1 } : { SCENE: pal.scene },
       transparent: true,
       depthTest: false,
       depthWrite: false,
@@ -220,7 +211,7 @@ export class Covers implements WorldPart {
         uCut: { value: 1e6 },
         uView: { value: this.view },
         ...paletteUniforms(pal),
-        ...(shots ? shotUniforms(slug) : {}),
+        ...shotUniforms(slug),
       },
     });
   }
@@ -231,12 +222,26 @@ export class Covers implements WorldPart {
     const key = `${d.slug ?? ''}|${d.seed ?? ''}`;
     if (key === p.key) return;
     p.key = key;
+    // Nothing to show until the pointer reaches a project that has screenshots.
+    if (!hasShots(d.slug ?? '')) return;
     const old = p.material;
     const oldAtlas = p.atlas;
     p.material = this.makeMaterial(p, d.slug ?? '', Number(d.seed ?? 0));
     p.mesh.material = p.material;
     old.dispose();
     if (oldAtlas) releaseAtlas(oldAtlas);
+    // Compiled in the background: drawing it at once held the page for half a second on first hover.
+    const mine = p.material;
+    p.ready = false;
+    p.fade = 0;
+    void this.ctx.renderer
+      .compileAsync(this.scene, this.camera)
+      .catch(() => undefined)
+      .then(() => {
+        if (p.material !== mine) return;
+        p.ready = true;
+        this.ctx.invalidate();
+      });
   }
 
   private createPlate(el: HTMLElement): Plate {
@@ -268,6 +273,8 @@ export class Covers implements WorldPart {
       key: '',
       atlas: '',
       listeners: [],
+      ready: false,
+      fade: 0,
     };
     this.syncData(plate);
     if (el.hasAttribute('data-peek')) return plate;
@@ -324,14 +331,26 @@ export class Covers implements WorldPart {
         const pl = p.left;
         this.measure(p, input.scroll);
         this.syncData(p);
+        // No project with screenshots yet: there is no material to set, and nothing to draw.
+        if (!p.atlas) {
+          p.mesh.visible = false;
+          continue;
+        }
         const o = p.el.style.opacity;
-        const alpha = o === '' ? 1 : Number(o);
-        if (pt !== p.top || pl !== p.left || p.material.uniforms.uAlpha!.value !== alpha) active = true;
-        p.material.uniforms.uAlpha!.value = alpha;
+        // Until the pointer has moved there is no inline opacity, and the stylesheet hides the box.
+        const alpha = o === '' ? 0 : Number(o);
+        if (p.ready) p.fade = rm ? 1 : damp(p.fade, 1, 9, dt);
+        const seen = alpha * p.fade;
+        if (pt !== p.top || pl !== p.left || p.material.uniforms.uAlpha!.value !== seen) active = true;
+        p.material.uniforms.uAlpha!.value = seen;
+      }
+      if (!p.atlas) {
+        p.mesh.visible = false;
+        continue;
       }
       const u = p.material.uniforms;
       const y = p.top - input.scroll;
-      const visible = y + p.height > -50 && y < this.height + 50 && p.width > 1 && u.uAlpha!.value > 0.001;
+      const visible = p.ready && y + p.height > -50 && y < this.height + 50 && p.width > 1 && u.uAlpha!.value > 0.001;
       p.mesh.visible = visible;
       if (!visible) continue;
       p.mesh.position.set(p.left + p.width / 2, -(y + p.height / 2), 0);

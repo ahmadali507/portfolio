@@ -22,7 +22,7 @@ export function atlasFor(slug: string): string {
   return `/projects/${slug}/atlas.webp`;
 }
 
-/** A short name for what each screenshot shows, read out by the spotlight label. Same order as shots.json. */
+/** A short name for what each screenshot shows, shown under the project's screens. Same order as shots.json. */
 const LABELS: Record<string, readonly string[]> = {
   'magicalbook-store': ['The cover', 'The reader', 'Art styles'],
   codesmash: ['The battle', 'The lobby', 'Results'],
@@ -30,6 +30,7 @@ const LABELS: Record<string, readonly string[]> = {
   menumatch: ['The dashboard', 'Menu builder', 'Themes'],
   prepify: ['Start here', 'Interviews', 'Progress'],
   echosign: ['Start here', 'Sign to text', 'Text to voice'],
+  orderlyflow: ['The app', 'Home binder', 'Ask Flo'],
   hundredpov: ['Live now', 'Streams', 'Match lobby'],
 };
 

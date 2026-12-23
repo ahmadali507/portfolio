@@ -2,18 +2,20 @@
 import Base from '@/layouts/Base.astro';
 import Todo from '@/components/Todo.astro';
 import { CONTACT } from '@/config/site';
+
+// What the board answers when a row is pointed at.
+const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitHub: 'On GitHub', LinkedIn: 'On LinkedIn', Upwork: 'On Upwork' };
 ---
 
 <Base
   page="contact"
- 
- 
   title="Contact"
   description="How to reach Ahmad about building a product: SaaS, mobile, automation, or AI."
 >
   <article class="page" aria-labelledby="contact-title">
-    <header class="head" data-world-stage>
-      <div class="head-text" data-world-zone>
+    <header class="head under-board">
+      <div class="board" data-board="Ahmad Ali|Islamabad|{clock} UTC+5||Say hello" aria-hidden="true"></div>
+      <div class="head-text">
         <p class="label">Contact</p>
         <h1 id="contact-title">Send a short note</h1>
         <p class="lead">
@@ -26,7 +28,12 @@ import { CONTACT } from '@/config/site';
       {CONTACT.map((c) => (
         <li>
           <span class="label">{c.label}</span>
-          <a href={c.href}>{c.handle}</a>
+          {/* A long address breaks after a slash or the at sign, not inside a word. */}
+          <a href={c.href} data-board-say={SAY[c.label]}>
+            {c.handle.split(/(?<=[/@])/).map((part, i) => (
+              <Fragment>{i > 0 && <wbr />}{part}</Fragment>
+            ))}
+          </a>
           <Todo when={c.placeholder} />
         </li>
       ))}
@@ -36,10 +43,11 @@ import { CONTACT } from '@/config/site';
 
 <style>
   .head {
+    position: relative;
     display: grid;
     align-content: end;
-    min-height: clamp(20rem, 52svh, 32rem);
-    padding-block: var(--space-8) var(--space-6);
+    min-height: clamp(26rem, 60svh, 37rem);
+    padding-block: calc(var(--header-h) + var(--space-7)) var(--space-6);
   }
 
   .head-text {
@@ -73,14 +81,23 @@ import { CONTACT } from '@/config/site';
     font-weight: 600;
     font-size: var(--text-h3);
     line-height: 1.15;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
+    display: inline-block;
+    padding-block: 0.55rem;
     overflow-wrap: anywhere;
   }
 
   li :global(.placeholder-flag) {
     grid-column: 2;
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    li :global(.placeholder-flag) {
+      grid-column: 1;
+    }
   }
 
   @media (min-width: 56rem) {

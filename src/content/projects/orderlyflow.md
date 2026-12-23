@@ -1,16 +1,16 @@
 ---
 title: 'OrderlyFlow'
 summary:
-  value: 'A React Native app.'
+  value: 'A home management app: a binder for each home, reminders for its upkeep, and an assistant that knows both.'
   placeholder: false
 featured: false
-order: 14
+order: 9
 status:
   value: 'shipped'
-  placeholder: true
+  placeholder: false
 role:
-  value: 'Built at OnePercent Technologies'
-  placeholder: true
+  value: 'Main developer, designer, and software engineer, from the first line to production'
+  placeholder: false
 year:
   value: 2025
   placeholder: true
@@ -18,10 +18,10 @@ stack:
   value: ['React Native', 'Expo', 'Supabase', 'Zustand']
   placeholder: false
 problem:
-  value: 'Placeholder. Replace with the problem this project solved.'
+  value: 'The facts about a home are scattered across drawers, messages, and memory, so nobody can find the right one when something breaks.'
   placeholder: true
 outcome:
-  value: 'Placeholder. Replace with what changed once it shipped, in plain words.'
+  value: 'Several homes live in one account. The app shows what is due next, and the assistant answers questions that used to mean a search through the records.'
   placeholder: true
 links:
   - label: 'Project link'
@@ -34,11 +34,24 @@ signature:
 strengths:
   - title: 'One codebase, two platforms'
     text: 'The app is built with React Native and Expo, so iOS and Android share the same code.'
+  - title: 'A binder for every home'
+    text: 'Each home keeps its Wi-Fi, shut-offs, breaker box, appliances, and paint colors in one place, ready when something goes wrong.'
+  - title: 'Reminders grouped by the kind of work'
+    text: 'Maintenance, deep cleaning, and safety each have their own list, beside the ones the household adds.'
   - title: 'A managed backend'
     text: 'Supabase holds the data and Zustand keeps the app state small and predictable.'
+features:
+  - 'A dashboard of what is due next'
+  - 'More than one home in one account'
+  - 'Reminders with a history'
+  - 'Suggested questions for Flo, the assistant'
+  - 'A list of vendors'
+proves:
+  value: 'I can build one app for iOS and Android, with an assistant that answers from the user''s own data.'
+  placeholder: true
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

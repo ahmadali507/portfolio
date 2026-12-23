@@ -4,9 +4,8 @@
 //   0  ground: backdrop, grid, glow, shadows cast by layer 1
 //   1  surfaces: app windows, panels, phones, documents
 //   2  lift: cursors, toasts, chips, highlights that float above the UI
-// In 3D (Showcase) each layer is its own texture on its own plane, stacked above the card, so the
-// UI physically lifts off the card. In 2D (Covers) the layers are composited in one pass with a
-// parallax offset per layer driven by the pointer. Either way the scene code is the same.
+// The layers are composited in one pass (world/Covers.ts), each with a parallax offset driven by the
+// pointer.
 //
 // Coordinates: p.x in 0..1.6, p.y in 0..1, y up. Colors come from a per-project palette.
 

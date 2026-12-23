@@ -1,121 +1,635 @@
 ---
+// The header: a floating bar of curved glass over the page, with one amber marker. At rest the marker is a line under the page the
+// reader is on. It slides to the cell under the pointer or the focus and rises to fill it. That is
+// CSS anchor positioning, so it runs without JavaScript; browsers that lack it light each cell in
+// place. The menu is a popover, which also opens and closes without JavaScript.
+// scripts/header.ts keeps the current page right as the header is carried from page to page, and
+// writes the name of the section being read beside the wordmark.
 import { FULL_NAME, NAV } from '@/config/site';
+import { visibleProjects } from '@/lib/projects';
 
-interface Props {
-  current: string;
-}
-const { current } = Astro.props;
-// The estimate page shares the contact framing in the engine, so the nav reads the address.
-const onEstimate = Astro.url.pathname.startsWith('/estimate');
-const isCurrent = (href: string) =>
-  (href === '/work/' && (current === 'work' || current === 'case')) ||
-  (href === '/about/' && current === 'about') ||
-  (href === '/contact/' && current === 'contact' && !onEstimate) ||
-  (href === '/estimate/' && onEstimate);
+const { all } = await visibleProjects();
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const NOTES: Record<string, string> = {
+  '/work/': `${all.length} projects`,
+  '/about/': 'Who I am and what I build',
+  '/estimate/': 'A price range in eight questions',
+  '/contact/': 'Write to me',
+};
 ---
 
-<header class="site-header" transition:name="site-header" transition:animate="none">
-  <div class="page bar">
-    <a class="wordmark" href="/" aria-current={current === 'home' ? 'page' : undefined}>
-      <span class="name">{FULL_NAME}</span>
-      <span class="label path">Software engineer, Islamabad</span>
+<header class="site-header" data-header transition:persist="site-header">
+  <div class="bar">
+    <span class="glass" data-glass aria-hidden="true"></span>
+    <a class="cell wordmark" href="/" aria-current={isCurrent('/') ? 'page' : undefined}>
+      <span>{FULL_NAME}</span>
     </a>
-    <nav aria-label="Primary">
+    <p class="now label" data-now><span><i>Software engineer, </i>Islamabad</span></p>
+    <nav class="links" aria-label="Primary">
       <ul role="list">
         {
           NAV.map((item) => (
             <li>
-              <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
-                {item.label}
+              <a class:list={['cell', { go: item.href === '/contact/' }]} href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                <span>{item.label}</span>
               </a>
             </li>
           ))
         }
       </ul>
     </nav>
+    <button class="cell toggle" type="button" popovertarget="site-menu">
+      <span class="words"><span class="w-open">Menu</span><span class="w-shut">Close</span></span>
+      <span class="bars" aria-hidden="true"></span>
+    </button>
+    <span class="mark" aria-hidden="true"></span>
+
+    <div class="sheet" id="site-menu" popover data-lenis-prevent>
+      <div class="page sheet-in">
+        <nav aria-label="Pages">
+          <ul class="big" role="list">
+            {
+              NAV.map((item, i) => (
+                <li style={`--i:${i}`}>
+                  <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                    <span class="word"><span>{item.label}</span></span>
+                    <span class="note">{NOTES[item.href]}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <nav class="projects" aria-labelledby="menu-projects">
+          <p class="label" id="menu-projects">Projects</p>
+          <ul role="list">
+            {
+              all.map((p, i) => (
+                <li style={`--i:${i}`}>
+                  <a href={`/work/${p.id}/`} aria-current={path === `/work/${p.id}/` ? 'page' : undefined}>
+                    {p.data.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+    </div>
   </div>
 </header>
+
+<script>
+  import '@/scripts/header';
+</script>
 
 <style>
   .site-header {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--color-bg);
-    border-bottom: var(--hairline);
+    height: var(--header-h);
+    /* It floats: the page starts at the top of the window and runs underneath. */
+    margin-bottom: calc(-1 * var(--header-h));
+    padding-top: 0.75rem;
+    pointer-events: none;
+    /* Lines the name up with the page grid. */
+    --side: max(0.5rem, calc(var(--page-gutter) - 1.75rem));
   }
 
   .bar {
+    position: relative;
     display: flex;
+    align-items: stretch;
+    width: calc(100% - 2 * var(--side));
+    max-width: calc(var(--page-max) - 2 * var(--side));
+    height: 3.5rem;
+    margin-inline: auto;
+    padding: 6px;
+    border-radius: 999px; /* unslop-ignore: a floating glass bar, asked for by Ahmad */
+    isolation: isolate;
+    pointer-events: auto;
+  }
+
+  /* ---------- the glass ----------
+     Clear in the middle, bent at the rim. The light along the top edge and the dark along the bottom
+     give it thickness. Where the browser can, scripts/header.ts adds a lens that bends the page
+     behind the rim; elsewhere it is frosted. The tint keeps white text readable over white. */
+  .glass {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: rgb(22 22 25 / 0.42);
+    -webkit-backdrop-filter: blur(14px) brightness(0.68) saturate(1.5); /* slop-allow: glass header, asked for by Ahmad */
+    backdrop-filter: blur(14px) brightness(0.68) saturate(1.5); /* slop-allow: glass header, asked for by Ahmad */
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      inset 0 0 0 1px rgb(255 255 255 / 0.09),
+      inset 0 9px 12px -9px rgb(255 255 255 / 0.3),
+      inset 0 -10px 14px -9px rgb(255 255 255 / 0.12),
+      inset 0 -1px 0 rgb(255 255 255 / 0.16),
+      0 14px 34px -10px rgb(0 0 0 / 0.75);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .sheet {
+      background: var(--color-surface);
+    }
+  }
+
+  /* ---------- cells ----------
+     Three layers: a cell may have its own ground, the marker slides over that, and the words stay on
+     top. So cells take no position of their own, and their words sit one level up. */
+  .cell {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: var(--header-h);
+    gap: var(--space-3);
+    height: 100%;
+    padding: 0 var(--pad);
+    border: 0;
+    border-radius: 999px; /* unslop-ignore: follows the curve of the bar */
+    background: none;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--color-ink);
+    transition: color 120ms linear;
+    --pad: clamp(0.875rem, 1.5vw, 1.375rem);
+  }
+
+  .cell > span {
+    position: relative;
+    z-index: 2;
+  }
+
+  .cell:focus-visible {
+    border-radius: 999px; /* unslop-ignore: follows the curve of the bar */
+    outline-offset: -2px;
   }
 
   .wordmark {
-    display: inline-flex;
-    gap: var(--space-3);
-    text-decoration: none;
-    min-height: 44px;
-    align-items: center;
-  }
-
-  .name {
-    font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 700;
     font-size: 1.0625rem;
     letter-spacing: -0.01em;
   }
 
-  .path {
+  .links {
     display: none;
   }
 
-  @media (min-width: 40rem) {
-    .path {
+  .links ul {
+    display: flex;
+    height: 100%;
+  }
+
+  /* The one solid cell is the one that starts a conversation. */
+  .go {
+    background: var(--color-ink);
+    color: var(--color-bg);
+  }
+
+  /* ---------- the section being read ---------- */
+  .now {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 1.4em;
+    margin: auto 0 auto var(--space-1);
+    overflow: hidden;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .now > :global(span) {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Phones have room for the last part only. */
+  .now :global(i) {
+    display: none;
+    font-style: normal;
+  }
+
+  /* ---------- the marker ---------- */
+  .mark {
+    position: absolute;
+    z-index: 1;
+    bottom: 5px;
+    height: 0;
+    border-radius: 999px; /* unslop-ignore: follows the curve of the bar */
+    --in: 1.375rem;
+    background: var(--color-trace);
+    pointer-events: none;
+  }
+
+  @supports (anchor-name: --a) {
+    .mark {
+      left: calc(anchor(--at left, 0px) + var(--in));
+      right: calc(anchor(--at right, 100%) + var(--in));
+      height: 3px;
+      transition:
+        left 520ms var(--ease-expo),
+        right 520ms var(--ease-expo),
+        bottom 300ms var(--ease-expo),
+        height 300ms var(--ease-expo);
+    }
+
+    .cell[aria-current='page'] {
+      anchor-name: --at;
+    }
+
+    .bar:has(.sheet:popover-open) .cell {
+      anchor-name: none;
+    }
+
+    .bar:has(.sheet:popover-open) .toggle {
+      anchor-name: --at;
+    }
+
+    .bar:has(.sheet:popover-open) .mark {
+      height: calc(100% - 12px);
+      bottom: 6px;
+      --in: 0px;
+    }
+
+    .bar:has(.cell:focus-visible) .cell {
+      anchor-name: none;
+    }
+
+    .bar:has(.cell:focus-visible) .cell:focus-visible {
+      anchor-name: --at;
+    }
+
+    .bar:has(.cell:focus-visible) .mark {
+      height: calc(100% - 12px);
+      bottom: 6px;
+      --in: 0px;
+    }
+
+    @media (hover: hover) {
+      .bar:has(.cell:hover) .cell {
+        anchor-name: none;
+      }
+
+      .bar:has(.cell:hover) .cell:hover {
+        anchor-name: --at;
+      }
+
+      .bar:has(.cell:hover) .mark {
+        height: calc(100% - 12px);
+      bottom: 6px;
+      --in: 0px;
+      }
+    }
+  }
+
+  /* Without anchors: the current cell keeps a line of its own, and each cell lights in place. */
+  @supports not (anchor-name: --a) {
+    .cell[aria-current='page'] {
+      box-shadow: inset 0 -2px 0 var(--color-trace);
+    }
+
+    .bar .cell:is(:hover, :focus-visible) {
+      background: var(--color-trace);
+    }
+  }
+
+  /* Black on the accent: 11.4 to 1. */
+  .bar:has(.sheet:popover-open) .toggle,
+  .bar .cell:focus-visible {
+    color: var(--color-bg);
+  }
+
+  @media (hover: hover) {
+    .bar .cell:hover {
+      color: var(--color-bg);
+    }
+
+    /* The marker has left the open menu's button, so its words go back to white. */
+    .bar:has(.sheet:popover-open):has(.cell:not(.toggle):hover) .toggle {
+      color: var(--color-ink);
+    }
+  }
+
+  /* ---------- the menu button ---------- */
+  .words {
+    display: grid;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+
+  .words > span {
+    grid-area: 1 / 1;
+    transition: transform 420ms var(--ease-expo);
+  }
+
+  .w-shut {
+    transform: translateY(110%);
+  }
+
+  .bar:has(.sheet:popover-open) .w-open {
+    transform: translateY(-110%);
+  }
+
+  .bar:has(.sheet:popover-open) .w-shut {
+    transform: none;
+  }
+
+  .bars {
+    width: 1.125rem;
+    height: 0.6875rem;
+  }
+
+  .bars::before,
+  .bars::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: currentcolor;
+    transition: transform 420ms var(--ease-expo);
+  }
+
+  .bars::before {
+    top: 0;
+  }
+
+  .bars::after {
+    bottom: 0;
+    transform: scaleX(0.6);
+    transform-origin: right;
+  }
+
+  .toggle:hover .bars::after {
+    transform: none;
+  }
+
+  .bar:has(.sheet:popover-open) .bars::before {
+    transform: translateY(4.5px) rotate(45deg);
+  }
+
+  .bar:has(.sheet:popover-open) .bars::after {
+    transform-origin: center;
+    transform: translateY(-4.5px) rotate(-45deg);
+  }
+
+  /* ---------- the sheet ---------- */
+  .sheet {
+    position: fixed;
+    inset: var(--header-h) 0 var(--side);
+    width: calc(100% - 2 * var(--side));
+    height: auto;
+    max-width: calc(var(--page-max) - 2 * var(--side));
+    max-height: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 1.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgb(12 12 13 / 0.8);
+    -webkit-backdrop-filter: blur(28px) brightness(0.7) saturate(1.4); /* slop-allow: glass header, asked for by Ahmad */
+    backdrop-filter: blur(28px) brightness(0.7) saturate(1.4); /* slop-allow: glass header, asked for by Ahmad */
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    color: var(--color-ink);
+    clip-path: inset(0 0 100% 0 round 1.75rem);
+    transition:
+      clip-path 420ms var(--ease-out),
+      display 420ms allow-discrete,
+      overlay 420ms allow-discrete;
+  }
+
+  .sheet:popover-open {
+    clip-path: inset(0 round 1.75rem);
+    view-transition-name: site-menu;
+    transition-duration: 700ms;
+    transition-timing-function: var(--ease-expo);
+  }
+
+  @starting-style {
+    .sheet:popover-open {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+
+  @supports not selector(:popover-open) {
+    .sheet,
+    .toggle {
+      display: none;
+    }
+
+    .links {
+      display: block;
+    }
+  }
+
+  .sheet-in {
+    display: grid;
+    gap: var(--space-7);
+    align-content: space-between;
+    min-height: 100%;
+    padding-block: var(--space-6) var(--space-6);
+  }
+
+  /* The words are sized by the column they stand in, so the longest one always fits. */
+  .big {
+    container-type: inline-size;
+  }
+
+  .big a {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+    text-decoration: none;
+  }
+
+  .word {
+    display: block;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: min(11.8cqi, 14svh);
+    line-height: 0.98;
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+  }
+
+  .word > span {
+    display: block;
+    width: fit-content;
+    transition:
+      transform 700ms var(--ease-expo) calc(90ms + var(--i) * 55ms),
+      color var(--dur-med) var(--ease-out);
+  }
+
+  .note {
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+  }
+
+  .big a[aria-current='page'] .word > span {
+    color: var(--color-trace);
+  }
+
+  .projects ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+    margin-top: var(--space-3);
+  }
+
+  .projects a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    border-top: var(--hairline);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1rem;
+    text-decoration: none;
+    transition:
+      color var(--dur-med) var(--ease-out),
+      padding var(--dur-med) var(--ease-out);
+  }
+
+  .projects a[aria-current='page'] {
+    color: var(--color-trace);
+  }
+
+  @starting-style {
+    .sheet:popover-open .word > span {
+      transform: translateY(105%);
+    }
+  }
+
+  @media (hover: hover) {
+    .big:has(a:hover) a:not(:hover) .word > span {
+      color: var(--color-rule);
+    }
+
+    .projects ul:has(a:hover) a:not(:hover) {
+      color: var(--color-ink-muted);
+    }
+
+    .projects a:hover {
+      padding-left: var(--space-2);
+      color: var(--color-trace);
+    }
+  }
+
+  @media (min-width: 30rem) {
+    .now :global(i) {
       display: inline;
     }
   }
 
-  ul {
-    display: flex;
-    gap: clamp(var(--space-2), 2vw, var(--space-5));
+  @media (min-width: 52rem) {
+    .links {
+      display: block;
+    }
+
+    .now {
+      margin-left: 0;
+      padding-left: var(--space-2);
+    }
+
+    .sheet-in {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      gap: var(--space-8);
+      align-content: center;
+      align-items: center;
+    }
+
+    .big a {
+      grid-template-columns: auto 1fr;
+      align-items: end;
+      gap: var(--space-5);
+      padding-block: 0;
+    }
+
+    .word {
+      font-size: min(9.6cqi, 15svh);
+    }
+
+    .note {
+      padding-bottom: 0.9em;
+      opacity: 0;
+      transform: translateX(-0.75rem);
+      transition:
+        opacity var(--dur-med) var(--ease-out),
+        transform 520ms var(--ease-expo);
+    }
+
+    .big a:is(:hover, :focus-visible) .note {
+      opacity: 1;
+      transform: none;
+    }
+
+    .projects ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
-  nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding-inline: var(--space-1);
-    font-family: var(--font-mono);
-    font-size: var(--text-mono);
-    text-decoration: none;
-    position: relative;
+  @media (min-width: 52rem) and (max-height: 38rem) {
+    .projects ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
-  /* Current page: a short trace-colored bar under the label, the same mark as an active span. */
-  nav a::after {
-    content: '';
-    position: absolute;
-    left: var(--space-1);
-    right: var(--space-1);
-    bottom: 10px;
-    height: 2px;
-    background: var(--color-ink);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--dur-med) var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    .cell,
+    .mark,
+    .sheet,
+    .sheet:popover-open,
+    .word > span,
+    .words > span,
+    .note,
+    .bars::before,
+    .bars::after {
+      transition: none;
+    }
   }
 
-  nav a[aria-current='page']::after {
-    background: var(--color-trace);
-    transform: scaleX(1);
+  /* The page behind an open menu holds still, and keeps the width its scroll bar had. */
+  :global(html:has(#site-menu:popover-open)) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
 
-  @media (hover: hover) {
-    nav a:hover::after {
-      transform: scaleX(1);
+  /* Between pages the header stays put above both. The name is set only for that moment
+     (scripts/header.ts), because a named element cannot see the page behind its glass. */
+  :global(::view-transition-group(site-header)),
+  :global(::view-transition-new(site-header)) {
+    animation: none;
+  }
+
+  :global(::view-transition-old(site-header)) {
+    display: none;
+  }
+
+  /* A page chosen from the menu: the sheet lifts away and the new page is under it. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(::view-transition-old(site-menu)) {
+      animation: 700ms var(--ease-expo) both sheet-away;
+    }
+  }
+
+  @keyframes -global-sheet-away {
+    to {
+      clip-path: inset(0 0 100% 0);
     }
   }
 </style>

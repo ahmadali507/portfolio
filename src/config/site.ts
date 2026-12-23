@@ -16,8 +16,8 @@ export const FULL_NAME = `${FIRST_NAME} ${SURNAME}`;
 export const DRAFT_PREVIEW = true;
 
 export const SITE = {
-  /** Production origin. Placeholder until a domain is chosen. */
-  url: { value: 'https://ahmad.example', placeholder: true },
+  /** Production origin, given by Ahmad on 2026-12-24. */
+  url: { value: 'https://ahmadalishahid.dev', placeholder: false },
   title: `${FULL_NAME}, software engineer`,
   description:
     'Ahmad is a software engineer and co-founder in Islamabad. He builds SaaS products, mobile apps, AI systems, and automation, and ships them for clients in the US, UK, and Middle East.',
@@ -27,12 +27,12 @@ export const SITE = {
 export const PERSON = {
   role: 'Software engineer and co-founder',
   location: 'Islamabad, Pakistan',
-  education: 'BS Software Engineering, NUST Islamabad, class of 2026',
+  education: 'BS Software Engineering, NUST Islamabad, class of 2027',
   company: 'OnePercent Technologies',
   companyLine:
     'Co-founder of OnePercent Technologies, an AI and software agency serving clients in the US, UK, and Middle East.',
   companyRole: 'Leads AI automation and SaaS development.',
-  freelance: 'Top Rated on Upwork, with 38+ clients. Started there as a freelancer before co-founding the agency.',
+  freelance: '38+ projects, 18 of them on Upwork, where he is Top Rated. Started there as a freelancer before co-founding the agency.',
   positioning: 'I build software products end to end and ship them for paying clients.',
   direction: 'Moving toward deep learning engineering, on foundations in ML mathematics and formal methods.',
 } as const;
@@ -58,11 +58,12 @@ export interface ContactHandle {
   placeholder: boolean;
 }
 
-/** Contact handles. Every value is a placeholder until docs/CONTENT.md approves it. */
+/** Contact handles, supplied by Ahmad for the site on 2026-12-24 (docs/CONTENT.md, row "Contact"). */
 export const CONTACT: readonly ContactHandle[] = [
-  { label: 'Email', handle: 'hello@ahmad.example', href: 'mailto:hello@ahmad.example', placeholder: true },
-  { label: 'GitHub', handle: 'github.com/ahmad-handle', href: '#', placeholder: true },
-  { label: 'LinkedIn', handle: 'linkedin.com/in/ahmad-handle', href: '#', placeholder: true },
+  { label: 'Email', handle: 'ahmad.ali.000507@gmail.com', href: 'mailto:ahmad.ali.000507@gmail.com', placeholder: false },
+  { label: 'Phone', handle: '+92 329 7601402', href: 'tel:+923297601402', placeholder: false },
+  { label: 'GitHub', handle: 'github.com/ahmadali507', href: 'https://github.com/ahmadali507', placeholder: false },
+  { label: 'LinkedIn', handle: 'linkedin.com/in/ahmad-ali-shahid-22a5602b1', href: 'https://www.linkedin.com/in/ahmad-ali-shahid-22a5602b1', placeholder: false },
   { label: 'Upwork', handle: 'upwork.com/freelancers/~0114ef753317b334f4', href: 'https://www.upwork.com/freelancers/~0114ef753317b334f4', placeholder: false },
 ];
 

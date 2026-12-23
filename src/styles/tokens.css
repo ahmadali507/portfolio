@@ -52,7 +52,8 @@
   --page-gutter: clamp(1rem, 4vw, 3.5rem);
   --grid-gap: clamp(1rem, 2vw, 1.5rem);
   --page-max: 90rem;
-  --header-h: 3.5rem;
+  /* The floating header with the air above and below it. Pages start under it and clear it themselves. */
+  --header-h: 4.75rem;
 
   /* Lines and focus */
   --hairline: 1px solid var(--color-rule);

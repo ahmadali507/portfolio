@@ -1,14 +1,12 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '@/styles/global.css';
-import displayFont from '@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2?url';
+import displayFont from '@fontsource/syne/files/syne-latin-700-normal.woff2?url';
 import bodyFont from '@fontsource/public-sans/files/public-sans-latin-400-normal.woff2?url';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
 import WorldHost from '@/components/WorldHost.astro';
 import { FULL_NAME, PERSON, SITE, CONTACT } from '@/config/site';
-import { seedFor, visibleProjects } from '@/lib/projects';
-import { paletteFor } from '@/lib/palettes';
 
 interface Props {
   title?: string;
@@ -17,24 +15,11 @@ interface Props {
   page: 'home' | 'work' | 'case' | 'about' | 'contact' | 'missing';
   /** Project slug on case-study pages. */
   slug?: string;
-  /** Featured card index this page is about (case studies), or -1. */
-  focus?: number;
   ogImage?: string;
 }
 
-const { title, description = SITE.description, page, slug, focus = -1, ogImage = '/og.png' } = Astro.props;
+const { title, description = SITE.description, page, slug, ogImage = '/og.png' } = Astro.props;
 
-// The 3D cards: one per featured project, the same finish and relief as its DOM card.
-const { featured } = await visibleProjects();
-const worldData = {
-  cards: featured.map((p, i) => ({
-    slug: p.id,
-    title: p.data.title,
-    index: i,
-    seed: seedFor(p),
-    palette: paletteFor(p.id),
-  })),
-};
 const fullTitle = title ? `${title} | ${FULL_NAME}` : SITE.title;
 const origin = SITE.url.value;
 const canonical = new URL(Astro.url.pathname, origin).href;
@@ -110,6 +95,8 @@ const personLd = {
         document.documentElement.classList.add('js');
         if (window.__jsClass) return;
         window.__jsClass = true;
+        // Where the reader was before a reload, read before anything scrolls (scripts/world-gate.ts).
+        window.__place = (history.state && history.state.scrollY) || 0;
         document.addEventListener('astro:after-swap', function () {
           document.documentElement.classList.add('js');
         });
@@ -118,11 +105,10 @@ const personLd = {
 
     <ClientRouter />
   </head>
-  <body data-slug={slug} data-focus={focus}>
+  <body data-slug={slug}>
     <a class="skip-link" href="#main">Skip to content</a>
     <WorldHost />
-    <script type="application/json" id="world-data" set:html={JSON.stringify(worldData)} />
-    <SiteHeader current={page} />
+    <SiteHeader />
     <main id="main" tabindex="-1" transition:name="main">
       <slot />
     </main>

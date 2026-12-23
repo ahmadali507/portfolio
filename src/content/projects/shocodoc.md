@@ -53,10 +53,12 @@ features:
   - 'Notification bell with an unread count'
   - 'Click-to-edit titles'
   - 'Delete with confirmation'
-proves: 'I can join authentication, real-time infrastructure, and a rich text framework into one deployed product, including the access control that makes shared editing usable.'
+proves:
+  value: 'I can join authentication, real-time infrastructure, and a rich text framework into one deployed product, including the access control that makes shared editing usable.'
+  placeholder: false
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

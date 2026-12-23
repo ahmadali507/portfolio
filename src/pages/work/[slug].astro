@@ -1,22 +1,17 @@
 ---
+// One page for every project: the same sections in the same order, filled from its content entry. The
+// only thing that varies is pictures. A project with approved screenshots gets the 3D cover and the
+// framed screens; one without has neither, and nothing stands in for them.
 import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Cover from '@/components/Cover.astro';
 import SplitWords from '@/components/SplitWords.astro';
 import Todo from '@/components/Todo.astro';
-import {
-  hasPlaceholders,
-  patternFor,
-  seedFor,
-  STATUS_LABEL,
-  toneForProject,
-  visibleProjects,
-  type Project,
-} from '@/lib/projects';
+import { hasPlaceholders, STATUS_LABEL, visibleProjects, type Project } from '@/lib/projects';
 import { shotsFor } from '@/lib/shots';
 
 export async function getStaticPaths() {
-  const { all, featured } = await visibleProjects();
+  const { all } = await visibleProjects();
   return all.map((project, index) => ({
     params: { slug: project.id },
     props: {
@@ -24,7 +19,6 @@ export async function getStaticPaths() {
       index,
       next: all[index + 1] ?? all[0] ?? null,
       total: all.length,
-      featured,
     },
   }));
 }
@@ -34,22 +28,20 @@ interface Props {
   index: number;
   next: Project | null;
   total: number;
-  featured: Project[];
 }
 
-const { project, index, next, total, featured } = Astro.props;
+const { project, index, next, total } = Astro.props;
 const d = project.data;
 const { Content } = await render(project);
-const pattern = patternFor(project);
-const seed = seedFor(project);
-const tone = toneForProject(project);
-const focus = featured.findIndex((f) => f.id === project.id);
 const pad = (n: number) => String(n).padStart(2, '0');
 const draft = hasPlaceholders(project);
-const titleChars = [...d.title];
+// A title breaks only between words, or after a dot; each part is kept whole and sized to fit.
+const partsOf = (title: string) => title.split(/(?<=[ .])/);
+const lenOf = (title: string) => Math.max(5, ...partsOf(title).map((part) => part.length));
+let titleIndex = 0;
+const titleParts = partsOf(d.title).map((part) => [...part].map((c) => ({ c, i: titleIndex++ })));
 const shots = shotsFor(project.id);
-// Unconfirmed facts are named once in the draft note. Problem and outcome are left off the page
-// until they are real, so a placeholder sentence never reads as part of the story.
+// Unconfirmed facts are named once in the draft note, and carry a tag where they stand.
 const missing = [
   d.role.placeholder && 'role',
   d.year.placeholder && 'year',
@@ -57,33 +49,35 @@ const missing = [
   d.stack.placeholder && 'stack',
   d.problem.placeholder && 'problem',
   d.outcome.placeholder && 'outcome',
+  d.placeholder && 'how it works',
+  d.proves.placeholder && 'what it proves',
   d.links.some((l) => l.placeholder) && 'links',
 ].filter(Boolean) as string[];
 const draftNote = missing.length > 0 ? 'Not confirmed yet: ' + missing.join(', ') + '.' : 'Some details on this page are not confirmed yet.';
 const realLinks = d.links.filter((l) => !l.placeholder);
 ---
 
-<Base page="case" slug={project.id} focus={focus} title={d.title} description={`${d.title}: ${d.summary.value}`}>
-  <article class="case" aria-labelledby="case-title">
+<Base page="case" slug={project.id} title={d.title} description={`${d.title}: ${d.summary.value}`}>
+  <article class:list={['case', { bare: shots.length === 0 }]} aria-labelledby="case-title">
     <header class="head page">
       <p class="label enter" style="--d:100ms">
         <a href="/work/">Work</a> / Case study {pad(index + 1)} of {pad(total)}
       </p>
-      <h1 id="case-title" aria-label={d.title} data-chem>
+      <h1 id="case-title" aria-label={d.title} style={`--len:${lenOf(d.title)}`} data-chem>
         <span class="line" aria-hidden="true">
-          {titleChars.map((c, i) => <span class="ch" style={`--i:${i}`}>{c === ' ' ? ' ' : c}</span>)}
+          {titleParts.map((part) => (
+            <span class="part">
+              {part.map(({ c, i }) => <span class="ch" style={`--i:${i}`}>{c === ' ' ? '\u00a0' : c}</span>)}
+            </span>
+          ))}
         </span>
       </h1>
       <p class="lead enter" style="--d:520ms">
-        {d.hook ?? d.summary.value} <Todo when={!d.hook && d.summary.placeholder} />
+        {d.hook}
       </p>
-      {
-        d.hook && (
-          <p class="sub enter" style="--d:620ms">
-            {d.summary.value} <Todo when={d.summary.placeholder} />
-          </p>
-        )
-      }
+      <p class="sub enter" style="--d:620ms">
+        {d.summary.value} <Todo when={d.summary.placeholder} />
+      </p>
       {
         draft && (
           <p class="draft enter" style="--d:720ms">
@@ -94,16 +88,13 @@ const realLinks = d.links.filter((l) => !l.placeholder);
     </header>
 
     <div class="page">
-      <Cover title={d.title} slug={project.id} pattern={pattern} seed={seed} tone={tone} size="hero">
-        <figcaption class="label caption">
-          {
-            shots.length > 0
-              ? 'Real screens from the project, under a moving light.'
-              : 'Generated cover, drawn from code for this page.'
-          }
-          {shots.length === 0 && <Todo when={d.media.placeholder} text="Placeholder media" />}
-        </figcaption>
-      </Cover>
+      {
+        shots.length > 0 && (
+          <Cover title={d.title} slug={project.id}>
+            <figcaption class="label caption">Real screens from the project.</figcaption>
+          </Cover>
+        )
+      }
 
       <dl class="spec" data-rise>
         <div>
@@ -136,31 +127,23 @@ const realLinks = d.links.filter((l) => !l.placeholder);
         </div>
       </dl>
 
-      {
-        d.signature && (
-          <section class="sig" aria-labelledby="sig-title" data-rise>
-            <p class="label sig-label">The part to remember</p>
-            <h2 id="sig-title">{d.signature.title}</h2>
-            <p class="sig-text">{d.signature.text}</p>
-          </section>
-        )
-      }
+      <section class="sig" aria-labelledby="sig-title" data-chapter={`${d.title} / The part to remember`} data-rise>
+        <p class="label sig-label">The part to remember</p>
+        <h2 id="sig-title">{d.signature.title}</h2>
+        <p class="sig-text">{d.signature.text}</p>
+      </section>
 
-      {
-        !d.problem.placeholder && (
-          <section class="chapter first" aria-labelledby="problem-title">
-            <p class="label n">Why it exists</p>
-            <SplitWords as="h2" id="problem-title" text="The problem" />
-            <p class="text" data-rise>
-              {d.problem.value}
-            </p>
-          </section>
-        )
-      }
+      <section class="chapter first" aria-labelledby="problem-title" data-chapter={`${d.title} / The problem`}>
+        <p class="label n">Why it exists</p>
+        <SplitWords as="h2" id="problem-title" text="The problem" />
+        <p class="text" data-rise>
+          {d.problem.value} <Todo when={d.problem.placeholder} />
+        </p>
+      </section>
 
       {
         shots.length > 0 && (
-          <section class="screens" aria-labelledby="screens-title">
+          <section class="screens" aria-labelledby="screens-title" data-chapter={`${d.title} / Screens`}>
             <div class="screens-head">
               <p class="label n">The product</p>
               <h2 id="screens-title" class="visually-hidden">
@@ -194,86 +177,82 @@ const realLinks = d.links.filter((l) => !l.placeholder);
       }
 
       <div class="body">
-        {
-          d.strengths.length > 0 && (
-            <section class="strengths" aria-labelledby="strengths-title">
-              <div class="strengths-head">
-                <p class="label n">Engineering</p>
-                <SplitWords as="h2" id="strengths-title" text="Built to hold" />
-              </div>
-              <ul role="list" class="strength-grid">
-                {d.strengths.map((x) => (
-                  <li class="strength" data-rise>
-                    <h3>{x.title}</h3>
-                    <p>{x.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+        <section class="strengths" aria-labelledby="strengths-title" data-chapter={`${d.title} / Built to hold`}>
+          <div class="strengths-head">
+            <p class="label n">Engineering</p>
+            <SplitWords as="h2" id="strengths-title" text="Built to hold" />
+          </div>
+          <ul role="list" class="strength-grid">
+            {
+              d.strengths.map((x) => (
+                <li class="strength" data-rise>
+                  <h3>{x.title}</h3>
+                  <p>{x.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
 
-        <section class="chapter" aria-labelledby="approach-title">
+        <section class="chapter" aria-labelledby="approach-title" data-chapter={`${d.title} / How it works`}>
           <p class="label n">Under the surface</p>
           <SplitWords as="h2" id="approach-title" text="How it works" />
           <div class="text prose" data-rise>
             <Content />
-            <Todo when={d.placeholder} text="Placeholder narrative" />
+            <Todo when={d.placeholder} />
           </div>
         </section>
 
-        {
-          d.features.length > 0 && (
-            <section class="chapter" aria-labelledby="features-title">
-              <p class="label n">For the user</p>
-              <SplitWords as="h2" id="features-title" text="What you get" />
-              <ul role="list" class="features" data-rise>
-                {d.features.map((x) => (
-                  <li>{x}</li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+        <section class="chapter" aria-labelledby="features-title" data-chapter={`${d.title} / What you get`}>
+          <p class="label n">For the user</p>
+          <SplitWords as="h2" id="features-title" text="What you get" />
+          <ul role="list" class="features" data-rise>
+            {d.features.map((x) => <li>{x}</li>)}
+          </ul>
+        </section>
 
-        {
-          !d.outcome.placeholder && (
-            <section class="chapter" aria-labelledby="outcome-title">
-              <p class="label n">Where it stands</p>
-              <SplitWords as="h2" id="outcome-title" text="Outcome" />
-              <p class="text" data-rise>
-                {d.outcome.value}
-              </p>
-            </section>
-          )
-        }
+        <section class="chapter" aria-labelledby="outcome-title" data-chapter={`${d.title} / Outcome`}>
+          <p class="label n">Where it stands</p>
+          <SplitWords as="h2" id="outcome-title" text="Outcome" />
+          <p class="text" data-rise>
+            {d.outcome.value} <Todo when={d.outcome.placeholder} />
+          </p>
+        </section>
 
-        {
-          d.proves && (
-            <figure class="proves" data-rise>
-              <figcaption class="label n">What it proves</figcaption>
-              <blockquote>{d.proves}</blockquote>
-            </figure>
-          )
-        }
+        <figure class="proves" data-rise>
+          <figcaption class="label n">What it proves <Todo when={d.proves.placeholder} /></figcaption>
+          <blockquote>{d.proves.value}</blockquote>
+        </figure>
 
-        {
-          realLinks.length > 0 && (
-            <section class="chapter" aria-labelledby="links-title">
-              <p class="label n">See it</p>
-              <SplitWords as="h2" id="links-title" text="Links" />
-              <ul role="list" class="links text" data-rise>
-                {realLinks.map((l) => (
+        <section class="chapter" aria-labelledby="links-title" data-chapter={`${d.title} / Links`}>
+          <p class="label n">See it</p>
+          <SplitWords as="h2" id="links-title" text="Links" />
+          <div class="text" data-rise>
+            {
+              realLinks.length === 0 && (
+                <p class="no-link">
+                  There is no public link to share. <Todo when={d.links.length > 0} />
+                </p>
+              )
+            }
+            <ul role="list" class="links">
+              {
+                realLinks.map((l) => (
                   <li>
                     <a href={l.url}>
                       {l.label} <span aria-hidden="true">→</span>
                     </a>
                   </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+                ))
+              }
+              <li>
+                <a href="/contact/">
+                  Ask me about {d.title} <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -282,7 +261,11 @@ const realLinks = d.links.filter((l) => !l.placeholder);
         <nav class="next theme-night" aria-label="Next case study">
           <a class="next-link page" href={`/work/${next.id}/`} data-magnetic="0.04">
             <span class="label">Next project</span>
-            <span class="next-title">{next.data.title}</span>
+            <span class="next-title" style={`--len:${lenOf(next.data.title)}`}>
+              {partsOf(next.data.title).map((part) => (
+                <span class="part">{part}</span>
+              ))}
+            </span>
             <span class="next-arrow mono" aria-hidden="true">
               Open case study <span class="arrow">→</span>
             </span>
@@ -298,16 +281,20 @@ const realLinks = d.links.filter((l) => !l.placeholder);
     display: grid;
     align-content: end;
     min-height: clamp(20rem, 46svh, 32rem);
-    padding-block: calc(var(--header-h) + var(--space-6)) var(--space-7);
+    padding-block: calc(var(--header-h) + var(--space-7)) var(--space-7);
   }
 
   h1 {
-    font-size: clamp(3rem, 10vw, 10.5rem);
+    font-size: clamp(2.25rem, min(10vw, calc((100vw - 2 * var(--page-gutter)) / (var(--len, 8) * 0.88))), 10.5rem);
     font-weight: 700;
     line-height: 0.88;
     letter-spacing: -0.04em;
     margin-block: var(--space-4) var(--space-5);
-    max-width: 12ch;
+  }
+
+  .part {
+    display: inline-block;
+    white-space: nowrap;
   }
 
   .line {
@@ -346,6 +333,11 @@ const realLinks = d.links.filter((l) => !l.placeholder);
     margin-top: var(--space-5);
     font-size: var(--text-small);
     color: var(--color-ink-muted);
+  }
+
+  /* With no cover between them, a line sets the facts apart from the heading. */
+  .bare .spec {
+    border-top: var(--hairline);
   }
 
   .caption {
@@ -501,7 +493,7 @@ const realLinks = d.links.filter((l) => !l.placeholder);
 
   @media (min-width: 56rem) {
     .strengths {
-      grid-template-columns: 4rem minmax(0, 1fr);
+      grid-template-columns: 5.5rem minmax(0, 1fr);
       column-gap: var(--space-6);
     }
 
@@ -568,7 +560,7 @@ const realLinks = d.links.filter((l) => !l.placeholder);
 
   @media (min-width: 56rem) {
     .proves {
-      grid-template-columns: 4rem minmax(0, 1fr);
+      grid-template-columns: 5.5rem minmax(0, 1fr);
       column-gap: var(--space-6);
     }
 
@@ -688,7 +680,7 @@ const realLinks = d.links.filter((l) => !l.placeholder);
 
   @media (min-width: 56rem) {
     .chapter {
-      grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.1fr);
+      grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1.1fr);
       align-items: start;
       gap: var(--space-6);
     }
@@ -698,6 +690,11 @@ const realLinks = d.links.filter((l) => !l.placeholder);
     }
   }
 
+  .no-link {
+    margin-bottom: var(--space-3);
+    color: var(--color-ink-muted);
+  }
+
   .links {
     display: grid;
     gap: var(--space-2);
@@ -705,6 +702,7 @@ const realLinks = d.links.filter((l) => !l.placeholder);
 
   .links a {
     display: inline-flex;
+    gap: 0.35em;
     min-height: 44px;
     align-items: center;
   }
@@ -724,7 +722,7 @@ const realLinks = d.links.filter((l) => !l.placeholder);
 
   .next-title {
     font-family: var(--font-display);
-    font-size: var(--text-giant);
+    font-size: min(var(--text-giant), calc((100vw - 2 * var(--page-gutter)) / (var(--len, 8) * 0.88)));
     font-weight: 700;
     line-height: 0.88;
     letter-spacing: -0.04em;

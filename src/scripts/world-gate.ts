@@ -23,15 +23,23 @@ function webglCapable(): boolean {
   }
 }
 
+// A reload or a link to a section lands before the pinned sections have their height. The place is
+// noted in the head of the page (layouts/Base.astro) and handed over here, unless the reader has
+// moved in the meantime.
+const place = (window as Window & { __place?: number }).__place ?? 0;
+let moved = false;
+for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+  window.addEventListener(type, () => (moved = true), { once: true, passive: true });
+}
+
 async function start(): Promise<void> {
   const host = document.getElementById('world');
+  const capable = webglCapable();
+  // Set before the choreography mounts: scenes that need the 3D layer stay plain lists without it.
+  if (host && !capable) host.dataset.state = 'poster';
   const { initCore } = await import('../motion/core');
-  const core = initCore();
-  if (!host) return;
-  if (!webglCapable()) {
-    host.dataset.state = 'poster';
-    return;
-  }
+  const core = initCore(moved ? null : place);
+  if (!host || !capable) return;
   host.dataset.state = 'loading';
   try {
     const { boot } = await import('../engine/boot');

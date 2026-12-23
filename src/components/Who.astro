@@ -1,0 +1,228 @@
+---
+// The opening of the About page: three roles, one open at a time, beside the machine for that role.
+// The machine is engine/world/HeroField.ts; the words of the opened paragraph are its keystrokes
+// (motion/about.ts). Plain <details> elements, so it opens and closes without JavaScript.
+import Todo from '@/components/Todo.astro';
+import { WHO } from '@/config/about';
+import { FULL_NAME, PERSON } from '@/config/site';
+---
+
+<section class="who" aria-labelledby="about-title" data-hero data-role={WHO[0].object}>
+  <div class="page who-in">
+    <div class="copy">
+      <h1 id="about-title" class="label enter" style="--d:120ms"><span class="sq" aria-hidden="true"></span>About {FULL_NAME}</h1>
+      <div class="roles">
+        {
+          WHO.map((r, i) => {
+            let n = 0;
+            return (
+              <details name="who" open={i === 0} data-who={r.object} class="enter" style={`--d:${220 + i * 110}ms`}>
+                <summary>
+                  <h2>{r.title}</h2>
+                  <span class="mark" aria-hidden="true" />
+                </summary>
+                <div class="body">
+                  {r.text.map((p, k) => (
+                    <p>
+                      {p.split(' ').map((w) => (
+                        <Fragment>
+                          <span class="w" style={`--i:${n++}`}>{w}</span>{' '}
+                        </Fragment>
+                      ))}
+                      {k === 0 && r.verify && <Todo text={r.verify} />}
+                    </p>
+                  ))}
+                </div>
+              </details>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+  <div class="page foot label enter" style="--d:800ms">
+    <span>{PERSON.company}</span>
+    <span>{PERSON.location}</span>
+    <span aria-hidden="true">Scroll</span>
+  </div>
+</section>
+
+<style>
+  .who {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: max(100svh, 43rem);
+    padding-top: var(--header-h);
+    interpolate-size: allow-keywords;
+  }
+
+  .who-in {
+    display: grid;
+    align-items: center;
+  }
+
+  .copy {
+    display: grid;
+    gap: var(--space-6);
+    max-width: min(44rem, 50vw);
+    padding-block: var(--space-7);
+  }
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-weight: 400;
+  }
+
+  .sq {
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--color-trace);
+  }
+
+  details {
+    position: relative;
+    border-top: var(--hairline);
+  }
+
+  details:last-child {
+    border-bottom: var(--hairline);
+  }
+
+  /* An accent rule draws along the top of the open role. */
+  details::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--color-trace);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 900ms var(--ease-expo);
+  }
+
+  details[open]::before {
+    transform: none;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: clamp(0.9rem, 2.2svh, 1.35rem);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  h2 {
+    font-size: clamp(1.5rem, 4.1vw, 4rem);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    color: #8c8c8c;
+    transition:
+      color 400ms var(--ease-out),
+      transform 700ms var(--ease-expo);
+  }
+
+  details[open] h2 {
+    color: var(--color-ink);
+  }
+
+  .mark {
+    position: relative;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .mark::before,
+  .mark::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1.5px;
+    background: var(--color-ink-muted);
+    transition: transform 600ms var(--ease-expo);
+  }
+
+  .mark::after {
+    transform: rotate(90deg);
+  }
+
+  details[open] .mark::before,
+  details[open] .mark::after {
+    background: var(--color-trace);
+    transform: rotate(180deg);
+  }
+
+  .body {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 37rem;
+    padding-block: var(--space-1) var(--space-5);
+    color: var(--color-ink-muted);
+    font-size: var(--text-body);
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-5);
+  }
+
+  @media (hover: hover) {
+    details:not([open]) summary:hover h2 {
+      color: var(--color-ink);
+      transform: translateX(0.75rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 700ms var(--ease-expo),
+        content-visibility 700ms allow-discrete;
+    }
+
+    details[open]::details-content {
+      block-size: auto;
+    }
+
+    /* The paragraph arrives word by word, at the pace the machine beside it is struck. */
+    details[open] .w {
+      animation: word 520ms var(--ease-out) both;
+      animation-delay: calc(160ms + var(--i) * 34ms);
+    }
+  }
+
+  @keyframes word {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Tall screens: the machine sits in the band above the roles. */
+  @media (max-aspect-ratio: 9 / 10) {
+    .who-in {
+      align-items: end;
+    }
+
+    .copy {
+      max-width: none;
+      gap: var(--space-5);
+      padding-top: 38svh;
+      padding-bottom: var(--space-5);
+    }
+  }
+</style>

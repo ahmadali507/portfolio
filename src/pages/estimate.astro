@@ -52,7 +52,8 @@ const summary = [
   title="Get an estimate"
   description="Eight quick questions give a live price range and timeline for a software project."
 >
-  <section class="top page" aria-labelledby="est-title">
+  <section class="top page under-board" aria-labelledby="est-title">
+    <div class="board" data-board="YOUR PROJECT|WEB OR MOBILE|15 SCREENS|? WEEKS|$ ?" aria-hidden="true"></div>
     <p class="label enter" style="--d:100ms">Estimate</p>
     <h1 class="sec-title enter" id="est-title" style="--d:200ms"><span class="dim">Get an</span><span>estimate</span></h1>
     <p class="lead enter" style="--d:360ms">
@@ -144,11 +145,13 @@ const summary = [
       }
     </ol>
 
-    <aside class="sum" id="estimate-summary" aria-label="Your estimate">
+    <aside class="sum" id="estimate-summary" aria-label="Your estimate" data-board-panel>
       <div class="sum-in">
         <p class="label">Your estimate</p>
-        <p class="sum-price" data-price data-empty aria-live="polite">Start with question 1</p>
-        <p class="sum-weeks" data-weeks></p>
+        <div class="dock" data-board-dock>
+          <p class="sum-price" data-price data-empty aria-live="polite">Start with question 1</p>
+          <p class="sum-weeks" data-weeks></p>
+        </div>
         <dl>
           {
             summary.map(([key, label, start]) => (
@@ -180,7 +183,7 @@ const summary = [
   .top {
     display: grid;
     gap: var(--space-4);
-    padding-block: calc(var(--header-h) + var(--space-8)) var(--space-8);
+    padding-block: calc(var(--header-h) + var(--space-9)) var(--space-8);
   }
 
   .top .sec-title {
@@ -416,6 +419,13 @@ const summary = [
     background: var(--color-surface);
   }
 
+  /* The board lands on this and shows the same words. Without WebGL the words stand here alone. */
+  .dock {
+    display: grid;
+    align-content: center;
+    gap: var(--space-2);
+  }
+
   .sum-price {
     font-size: clamp(1.75rem, 3vw, 2.5rem);
     font-weight: 700;
@@ -548,6 +558,11 @@ const summary = [
     .sum {
       position: sticky;
       top: calc(var(--header-h) + var(--space-5));
+    }
+
+    :global(html[data-board-live]) .dock {
+      aspect-ratio: 1.7;
+      margin-inline: calc(-1 * var(--space-4));
     }
 
     .bar {

@@ -1,180 +1,187 @@
 ---
+// About: who he is, what he builds, where he is heading, and how to work with him. Four of the five
+// parts can be handled: the roles open, the product is assembled by scrolling, the puzzle can be solved,
+// and the clocks can be dragged. Every word is in the page without JavaScript.
 import Base from '@/layouts/Base.astro';
+import Hours from '@/components/Hours.astro';
+import Product from '@/components/Product.astro';
+import Solver from '@/components/Solver.astro';
+import SplitWords from '@/components/SplitWords.astro';
 import Todo from '@/components/Todo.astro';
+import Who from '@/components/Who.astro';
 import { PERSON } from '@/config/site';
 
-const builds = [
-  {
-    area: 'AI systems',
-    items: 'RAG pipelines, LLM integrations, multi-agent systems, voice agents',
-  },
-  { area: 'Full-stack SaaS', items: 'Next.js, React, Node.js, TypeScript, Supabase, PostgreSQL' },
-  { area: 'Mobile', items: 'React Native' },
-  { area: 'Cloud', items: 'AWS, GCP' },
-  { area: 'Automation', items: 'n8n, Zapier' },
+const facts = [
+  { label: 'Location', value: PERSON.location, verify: '' },
+  { label: 'Education', value: PERSON.education, verify: '' },
+  { label: 'Company', value: `Co-founder of ${PERSON.company}`, verify: '' },
+  { label: 'Freelance', value: '38+ projects, Top Rated on Upwork', verify: '' },
 ];
 ---
 
 <Base
   page="about"
- 
- 
   title="About"
   description="Ahmad is a software engineer and co-founder of OnePercent Technologies in Islamabad, and a NUST software engineering student."
 >
-  <article class="page" aria-labelledby="about-title">
-    <header class="head" data-world-stage>
-      <div class="head-text" data-world-zone>
-        <p class="label">About</p>
-        <h1 id="about-title">Software engineer, co-founder, and still a student</h1>
-      </div>
-    </header>
+  <div data-about>
+    <Who />
 
-    <div class="cols">
-      <div class="prose ground">
-        <p class="lead">
-          I am a software engineer in Islamabad. I build products end to end, and I run the business that ships them.
-        </p>
-        <p>
-          I started as a freelancer on Upwork, where I reached Top Rated status and worked with 38+ clients. <Todo
-            text="Verify wording"
-          />
-        </p>
-        <p>
-          That work grew into {PERSON.company}, an AI and software agency I co-founded. It serves clients in the US, the
-          UK, and the Middle East. I lead AI automation and SaaS development there.
-        </p>
-        <p>
-          The work covers the whole product: web apps on Next.js and Node.js, mobile apps in React Native, cloud
-          infrastructure on AWS and GCP, workflow automation, and AI systems where they earn their place.
-        </p>
-        <p>I am also finishing a BS in Software Engineering at NUST in Islamabad, class of 2026.</p>
+    <section class="page say" aria-label="In one sentence">
+      <SplitWords as="p" mode="statement" class="line" text="I build products end to end, and I run the business that ships them." />
+    </section>
 
-        <h2>Where I am heading</h2>
-        <p>
-          My next step is deep learning engineering. The groundwork is the mathematics behind
-          machine learning and formal methods: proofs in HOL, a higher-order logic theorem prover,
-          and SAT solvers.
-        </p>
-        <p>
-          Spiking Mamba, my research proposal on spiking state
-          space models for streaming intrusion detection, sits in that direction.
-        </p>
-      </div>
+    <Product />
+    <Solver />
+    <Hours />
 
-      <aside class="facts ground" aria-labelledby="facts-title">
-        <h2 id="facts-title" class="label">
-          Facts
-        </h2>
+    <section class="facts" aria-labelledby="facts-title" data-chapter="The facts">
+      <div class="page facts-in">
+        <h2 id="facts-title" class="label">The facts</h2>
         <dl>
-          <div>
-            <dt class="label">Location</dt>
-            <dd>{PERSON.location}</dd>
-          </div>
-          <div>
-            <dt class="label">Education</dt>
-            <dd>{PERSON.education}</dd>
-          </div>
-          <div>
-            <dt class="label">Company</dt>
-            <dd>{PERSON.company}, co-founder</dd>
-          </div>
-          <div>
-            <dt class="label">Freelance</dt>
-            <dd>
-              Top Rated on Upwork <Todo text="Verify wording" />
-            </dd>
-          </div>
+          {
+            facts.map((f) => (
+              <div data-rise>
+                <dt class="label">{f.label}</dt>
+                <dd>
+                  {f.value} {f.verify && <Todo text={f.verify} />}
+                </dd>
+              </div>
+            ))
+          }
         </dl>
-
-        <h2 class="label builds-title">What I build</h2>
-        <dl>
-          {builds.map((b) => (
-            <div>
-              <dt class="label">{b.area}</dt>
-              <dd>{b.items}</dd>
-            </div>
-          ))}
-        </dl>
-      </aside>
-    </div>
-  </article>
+        <div class="next" data-rise>
+          <a class="pill" href="/work/" data-magnetic="0.15">See the work</a>
+          <a class="under" href="/#experience">The path so far</a>
+          <a class="under" href="/contact/">Write to me</a>
+        </div>
+      </div>
+    </section>
+  </div>
 </Base>
 
 <style>
-  .head {
+  .say {
     display: grid;
-    align-content: end;
-    min-height: clamp(20rem, 52svh, 32rem);
-    padding-block: var(--space-8) var(--space-6);
+    align-items: center;
+    min-height: 88svh;
+    padding-block: var(--space-9);
   }
 
-  .head-text {
-    max-width: 52rem;
+  .say :global(.line) {
+    max-width: 19ch;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 6vw, 5.75rem);
+    font-weight: 700;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    text-wrap: balance;
   }
 
-  h1 {
-    font-size: var(--text-h2);
-    margin-top: var(--space-4);
-    max-width: 20ch;
+  .facts {
+    border-top: var(--hairline);
+    padding-block: var(--space-9);
   }
 
-  .cols {
+  .facts-in {
     display: grid;
-    gap: var(--space-7);
-    padding-bottom: var(--space-8);
-    border-top: var(--rule-strong);
-    padding-top: var(--space-6);
+    gap: var(--space-5);
   }
 
-  .prose {
-    max-width: 40rem;
-  }
-
-  .prose p + p,
-  .prose h2 + p {
-    margin-top: var(--space-4);
-  }
-
-  .prose h2 {
-    font-size: var(--text-h3);
-    margin-top: var(--space-7);
-  }
-
-  .facts h2 {
+  h2 {
     font-family: var(--font-mono);
     font-weight: 400;
     letter-spacing: var(--tracking-label);
   }
 
-  .builds-title {
-    margin-top: var(--space-6);
-  }
-
-  .facts dl {
-    margin-top: var(--space-3);
+  dl div {
+    position: relative;
+    display: grid;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-5);
     border-top: var(--hairline);
   }
 
-  .facts dl div {
-    display: grid;
-    gap: var(--space-1);
-    padding-block: var(--space-3);
+  dl div:last-child {
     border-bottom: var(--hairline);
   }
 
-  .facts dd {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: baseline;
+  dl div::after {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--color-trace);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 700ms var(--ease-expo);
   }
 
-  @media (min-width: 56rem) {
-    .cols {
-      grid-template-columns: minmax(0, 40rem) minmax(16rem, 24rem);
-      justify-content: space-between;
+  dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2.7vw, 2.375rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+    text-wrap: balance;
+    transition: transform 700ms var(--ease-expo);
+  }
+
+  @media (hover: hover) {
+    dl div:hover::after {
+      transform: none;
     }
+
+    dl div:hover dd {
+      transform: translateX(0.75rem);
+    }
+  }
+
+  @media (min-width: 48rem) {
+    dl div {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-6);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.25rem;
+    padding-inline: var(--space-6);
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: var(--color-bg);
+    font-size: var(--text-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background-color var(--dur-med) var(--ease-out);
+  }
+
+  .pill:hover {
+    background: var(--color-trace);
+  }
+
+  .under {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--text-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-underline-offset: 0.5em;
+    text-decoration-color: var(--color-trace);
   }
 </style>

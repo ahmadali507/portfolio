@@ -1,0 +1,115 @@
+---
+// One project's screens. In the page this is a still picture: the first screenshot, or, for a
+// project without approved screenshots, a diagram of how one part of it works (config/flows.ts).
+// When the 3D layer runs it reads the same list from data-screens and shows every screen on a deck
+// of panels (engine/world/Screens.ts); the still then only keeps its place and its alt text.
+import { screensFor } from '@/lib/project-screens';
+import { shotsFor } from '@/lib/shots';
+
+interface Props {
+  slug: string;
+  title: string;
+  eager?: boolean;
+}
+const { slug, title, eager = false } = Astro.props;
+const screens = screensFor(slug);
+const first = shotsFor(slug)[0];
+const flow = screens[0]?.flow;
+---
+
+<div class="screens" data-screens={JSON.stringify(screens)}>
+  {
+    first ? (
+      <img
+        src={first.src}
+        alt={`${title}: ${first.alt}`}
+        width={first.width}
+        height={first.height}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    ) : flow ? (
+      <div class="flow">
+        <p class="flow-title">{flow.title}</p>
+        <ol role="list">
+          {flow.columns.map((c) => (
+            <li class:list={{ key: c.key }}>
+              <span>{c.head}</span>
+              <ul role="list">
+                {c.nodes.map((n) => (
+                  <li>{n}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    ) : null
+  }
+</div>
+
+<style>
+  .screens {
+    width: 100%;
+    height: 100%;
+    background: var(--color-surface);
+    container-type: inline-size;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .flow {
+    display: grid;
+    align-content: center;
+    gap: clamp(1rem, 4cqi, 3.5rem);
+    height: 100%;
+    padding: clamp(1rem, 5cqi, 4.5rem);
+  }
+
+  .flow-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1rem, 3.4cqi, 2.75rem);
+    line-height: 1.1;
+  }
+
+  .flow > ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: clamp(0.75rem, 3cqi, 3rem);
+    align-items: center;
+  }
+
+  .flow span {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: clamp(0.6875rem, 1.3cqi, 1rem);
+    color: var(--color-ink-muted);
+  }
+
+  .flow ul {
+    display: grid;
+    gap: clamp(0.375rem, 1cqi, 0.75rem);
+  }
+
+  .flow ul li {
+    padding: 0.55em 0.85em;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 0.375rem;
+    font-size: clamp(0.6875rem, 1.7cqi, 1.25rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .flow .key ul li {
+    border-color: var(--color-trace);
+    color: var(--color-trace-ink);
+  }
+</style>

@@ -10,6 +10,10 @@ import { mountScenes } from './scenes';
 import { unmountChem } from './chem';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.addEventListener('refresh', () => {
+  motion.view = window.innerHeight;
+  motion.layout++;
+});
 
 export type FrameFn = (time: number, deltaMs: number) => void;
 
@@ -27,14 +31,20 @@ const frames: FrameFn[] = [];
 function readPage(): void {
   const root = document.documentElement;
   motion.page = (root.dataset.page ?? 'home') as PageKind;
-  motion.focus = Number(document.body.dataset.focus ?? -1);
   motion.hero = 0;
   motion.exit = 0;
   motion.workIn = 0;
   motion.workPos = 0;
   motion.workOut = 0;
+  motion.workActive = 0;
+  motion.skillIn = 0;
+  motion.skillOut = 0;
+  motion.skill = 0;
+  motion.skillLean = 0;
+  motion.skillHover = -1;
+  motion.view = window.innerHeight;
+  motion.layout++;
   motion.heroCovered = motion.page !== 'home';
-  motion.hover = -1;
   motion.mountedAt = gsap.ticker.time;
 }
 
@@ -45,6 +55,20 @@ function mount(): void {
   // Fonts change line heights; measure triggers after they settle.
   void document.fonts.ready.then(() => ScrollTrigger.refresh());
   watchHeight();
+}
+
+// Pinned sections are taller than the plain lists they replace, so the place the browser went back
+// to was measured on a shorter page. Once the page has its final height, go to the saved place.
+function restore(lenis: Lenis, saved = Number((history.state as { scrollY?: number } | null)?.scrollY ?? 0)): void {
+  if (location.hash) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) lenis.scrollTo(target, { immediate: true, force: true });
+    return;
+  }
+  if (!(saved > 0)) return;
+  lenis.resize();
+  lenis.scrollTo(saved, { immediate: true, force: true });
+  ScrollTrigger.update();
 }
 
 // Scroll positions are measured once. If the page grows or shrinks afterwards (a late image, a
@@ -65,7 +89,8 @@ function watchHeight(): void {
   heightWatch.observe(document.body);
 }
 
-export function initCore(): MotionCore {
+/** resume: the scroll place to return to after a reload, 0 to follow the address, null to stay put. */
+export function initCore(resume: number | null = null): MotionCore {
   if (core) return core;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   motion.reduced = reduce.matches;
@@ -108,6 +133,7 @@ export function initCore(): MotionCore {
     lenis.scrollTo(window.scrollY, { immediate: true, force: true });
     lenis.start();
     mount();
+    restore(lenis);
   });
 
   core = {
@@ -123,5 +149,6 @@ export function initCore(): MotionCore {
       lenis.scrollTo(target, { immediate: immediate || motion.reduced, force: true, duration: 1.4 }),
   };
   mount();
+  if (resume !== null) restore(lenis, resume);
   return core;
 }

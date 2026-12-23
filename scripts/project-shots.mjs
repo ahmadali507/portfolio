@@ -1,5 +1,6 @@
 // Prepares the project screenshots that Ahmad keeps in the OnePercent Google Drive folder.
-// Usage: node scripts/project-shots.mjs <folder with one subfolder per project>
+// Usage: node scripts/project-shots.mjs <folder with one subfolder per project> [slug]
+// With a slug only that project is prepared, and the rest of src/data/shots.json is kept.
 //
 // The raw screenshots are not in the repository: several show names, emails, a surname that is not
 // approved yet, or a real child's photo. This script crops and blurs those regions, then writes:
@@ -7,11 +8,12 @@
 //   public/projects/<slug>/atlas.webp   1024 px wide, all shots stacked, the texture for the 3D card
 //   src/data/shots.json                 per shot: file, alt text, aspect, focus box
 // sharp ships with Astro, so this adds no dependency.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
 const SRC = process.argv[2];
+const ONLY = process.argv[3];
 if (!SRC) {
   console.error('project-shots: pass the folder that holds the Drive screenshots.');
   process.exit(1);
@@ -176,6 +178,33 @@ const PROJECTS = {
       },
     ],
   },
+  // Supplied by Ahmad on 2026-12-23 as one picture of four phone screens.
+  orderlyflow: {
+    dir: 'OrderlyFlow',
+    shots: [
+      {
+        file: 'screens.png',
+        alt: 'Four OrderlyFlow screens side by side: the dashboard, a home binder, reminders, and the Flo assistant.',
+        crop: [100, 62, 1370, 668],
+        blur: [[562, 170, 192, 34], [332, 106, 52, 28], [1177, 250, 40, 20]],
+        focus: [0.756, 0.03, 0.215, 0.95],
+      },
+      {
+        file: 'screens.png',
+        alt: 'The dashboard with upcoming upkeep, beside a home binder with Wi-Fi, shut-offs, and the breaker box.',
+        crop: [110, 78, 697, 340],
+        blur: [[562, 170, 192, 34], [332, 106, 52, 28]],
+        focus: [0.55, 0.42, 0.38, 0.56],
+      },
+      {
+        file: 'screens.png',
+        alt: 'Reminders grouped by kind, beside a chat with Flo, the home assistant.',
+        crop: [771, 78, 697, 340],
+        blur: [[1177, 250, 40, 20]],
+        focus: [0.53, 0.43, 0.37, 0.3],
+      },
+    ],
+  },
 };
 
 const CELL_W = 1024;
@@ -202,8 +231,10 @@ async function prepare(path, shot) {
   return buf;
 }
 
-const data = {};
+const OUT = join('src', 'data', 'shots.json');
+const data = ONLY ? JSON.parse(readFileSync(OUT, 'utf8')) : {};
 for (const [slug, project] of Object.entries(PROJECTS)) {
+  if (ONLY && slug !== ONLY) continue;
   const outDir = join('public', 'projects', slug);
   mkdirSync(outDir, { recursive: true });
   const cells = [];
@@ -237,5 +268,5 @@ for (const [slug, project] of Object.entries(PROJECTS)) {
 }
 
 mkdirSync(join('src', 'data'), { recursive: true });
-writeFileSync(join('src', 'data', 'shots.json'), `${JSON.stringify(data, null, 2)}\n`);
+writeFileSync(OUT, `${JSON.stringify(data, null, 2)}\n`);
 console.log('project-shots: wrote src/data/shots.json');

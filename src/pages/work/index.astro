@@ -3,10 +3,17 @@ import Base from '@/layouts/Base.astro';
 import SplitWords from '@/components/SplitWords.astro';
 import Todo from '@/components/Todo.astro';
 import { DRAFT_PREVIEW } from '@/config/site';
-import { patternFor, seedFor, STATUS_LABEL, toneForProject, visibleProjects } from '@/lib/projects';
+import { seedFor, STATUS_LABEL, visibleProjects } from '@/lib/projects';
+import { shotsFor } from '@/lib/shots';
 
 const { all } = await visibleProjects();
 const pad = (n: number) => String(n).padStart(2, '0');
+
+// The board turns through every project, four to a page. A name that does not fit loses its ending.
+const names = all.map((p) => (p.data.title.length > 13 ? (p.data.title.split('.')[0] ?? '') : p.data.title));
+const lines = Array.from({ length: Math.ceil(names.length / 4) }, (_, i) =>
+  [`${all.length} projects`, ...names.slice(i * 4, i * 4 + 4)].join('|'),
+).join('//');
 ---
 
 <Base
@@ -15,7 +22,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
   description="Projects by Ahmad: SaaS products, mobile apps, AI systems, and automation built for clients."
 >
   <div class="page">
-    <header class="head">
+    <header class="head under-board">
+      <div class="board" data-board={lines} data-board-accent="0" aria-hidden="true"></div>
       <p class="label enter" style="--d:100ms">Index / {pad(all.length)} projects</p>
       <h1 class="giant" aria-label="Work" data-chem>
         <span class="line" aria-hidden="true">
@@ -39,22 +47,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
       all.length === 0 ? (
         <p class="empty">No projects are approved for publication yet.</p>
       ) : (
-        <section aria-labelledby="index-title" class="index">
+        <section aria-labelledby="index-title" class="index" data-chapter="All projects">
           <SplitWords as="h2" id="index-title" text="All projects" class="label index-title" />
           <ol class="rows" role="list" data-peek-list>
             {all.map((p, i) => {
               const d = p.data;
-              const tone = toneForProject(p);
+              const shown = shotsFor(p.id).length > 0;
               return (
-                <li
-                  data-peek-row
-                  data-slug={p.id}
-                  data-pattern={patternFor(p)}
-                  data-seed={seedFor(p).toFixed(3)}
-                  data-base={tone.base}
-                  data-line={tone.line}
-                  data-accent={tone.accent}
-                >
+                <li data-peek-row data-slug={shown ? p.id : undefined} data-seed={seedFor(p).toFixed(3)}>
                   <a class="row" href={`/work/${p.id}/`}>
                     <span class="idx mono">{pad(i + 1)}</span>
                     <h3 class:list={['title', { long: d.title.length > 10 }]}>
@@ -66,6 +66,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
                     <span class="meta mono">
                       {STATUS_LABEL[d.status.value]} · {d.year.value} <Todo when={d.year.placeholder} />
                     </span>
+                    {!shown && (
+                      <span class="more">
+                        <span class="more-in">
+                          <b>{d.signature.title}</b>
+                          <span class="mono">{d.stack.value.join(' / ')}</span>
+                        </span>
+                      </span>
+                    )}
                   </a>
                 </li>
               );
@@ -84,6 +92,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 <style>
   .head {
+    position: relative;
     display: grid;
     align-content: end;
     min-height: clamp(26rem, 70svh, 46rem);
@@ -193,6 +202,38 @@ const pad = (n: number) => String(n).padStart(2, '0');
     gap: var(--space-2);
     align-items: baseline;
     white-space: nowrap;
+  }
+
+  /* A project without screens opens in place, to the one thing to remember about it. */
+  .more {
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 600ms var(--ease-expo);
+  }
+
+  .more-in {
+    display: grid;
+    gap: var(--space-2);
+    overflow: hidden;
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+  }
+
+  .more b {
+    padding-top: var(--space-3);
+    font-size: var(--text-lead);
+    color: var(--color-trace-ink);
+  }
+
+  @media (hover: hover) {
+    .more {
+      grid-template-rows: 0fr;
+    }
+
+    .row:is(:hover, :focus-visible) .more {
+      grid-template-rows: 1fr;
+    }
   }
 
   /* The underline grows from the left on hover and focus. */

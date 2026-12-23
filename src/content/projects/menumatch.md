@@ -6,11 +6,11 @@ summary:
 featured: true
 order: 5
 status:
-  value: 'in-progress'
-  placeholder: true
+  value: 'shipped'
+  placeholder: false
 role:
-  value: 'Built at OnePercent Technologies'
-  placeholder: true
+  value: 'Main developer, designer, and software engineer, from the first line to production'
+  placeholder: false
 year:
   value: 2025
   placeholder: true
@@ -47,10 +47,12 @@ features:
   - 'Table number read from the link'
   - 'Order sheet and confirmation page'
   - 'Logo and background uploads'
-proves: 'I can build the whole operating loop of a multi-tenant product: the admin tools, the public pages, and the ordering in between.'
+proves:
+  value: 'I can build the whole operating loop of a multi-tenant product: the admin tools, the public pages, and the ordering in between.'
+  placeholder: false
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

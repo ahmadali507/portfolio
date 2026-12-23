@@ -15,7 +15,7 @@ Personal 3D portfolio for Ahmad, a software engineer. Astro 7 static site, vanil
 1. No medical, clinical, health, or academic-medical-research content anywhere: code, copy, alt text, metadata, filenames, placeholders. `npm run slop` enforces a word list.
 2. Never publish a client name, logo, screenshot, or metric unless it is approved in `docs/CONTENT.md`.
 3. Never invent metrics, testimonials, employers, dates, or links. Use a visible `TODO` placeholder instead.
-4. No personal identifiers beyond the approved facts. No student ID, phone number, or home address.
+4. No personal identifiers beyond the approved facts. No student ID or home address. The one phone number allowed is the contact number in `docs/CONTENT.md`.
 5. A project renders publicly only when its entry has `public: true` AND its row in `docs/CONTENT.md` is approved.
 6. Copy and docs: no em dashes, no contractions. Run the `unslop-text` skill on any prose before calling it done.
 

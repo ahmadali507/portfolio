@@ -3,7 +3,19 @@
 // checkboxes, and a range input, so it can be filled in without this script; the script only
 // adds the running total.
 
-import { AI, DESIGN, INTEGRATIONS, PLATFORMS, TIMELINES, TYPES, canSend, estimate, money, SCREENS, type Answers, type Option } from '@/config/estimate';
+import { AI, DESIGN, INTEGRATIONS, PLATFORMS, TIMELINES, TYPES, canSend, estimate, money, SCREENS, type Answers, type Estimate, type Option } from '@/config/estimate';
+
+const KIND: Record<string, string> = { new: 'New build', redesign: 'Redesign', extend: 'New features' };
+const RUNS: Record<string, [alone: string, together: string]> = { web: ['Web app', 'Web'], mobile: ['Mobile app', 'App'], backend: ['Backend', 'API'] };
+
+/** The same estimate in five lines of thirteen letters, for the split-flap board (engine/world/Board.ts). */
+const lines = (a: Answers, e: Estimate | null): string[] => [
+  KIND[a.type ?? ''] ?? 'Your project',
+  a.platforms.map((p) => RUNS[p]?.[a.platforms.length > 1 ? 1 : 0]).join('+') || 'Web or mobile',
+  `${a.screens >= SCREENS.max ? `${SCREENS.max}+` : a.screens} screens`,
+  e ? `${e.weeksLow}-${e.weeksHigh} weeks` : '? weeks',
+  e ? `${money(e.low)}-${money(e.high)}` : '$ ?',
+];
 
 function mount(): void {
   const form = document.querySelector<HTMLFormElement>('[data-estimate]');
@@ -21,6 +33,7 @@ function mount(): void {
   const bar = document.querySelector<HTMLElement>('[data-estimate-bar]');
   const barPrice = bar?.querySelector<HTMLElement>('[data-bar-price]');
   const mail = form.dataset.mail ?? '';
+  const board = document.querySelector<HTMLElement>('[data-board]');
 
   const read = (): Answers => {
     const data = new FormData(form);
@@ -67,6 +80,7 @@ function mount(): void {
     if (send) send.disabled = !ready;
     if (hint) hint.hidden = ready;
     if (barPrice) barPrice.textContent = e ? price : 'No estimate yet';
+    if (board) board.dataset.board = lines(a, e).join('|');
   };
 
   for (const p of presets) {

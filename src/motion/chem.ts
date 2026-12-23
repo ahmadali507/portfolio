@@ -5,7 +5,7 @@
 // page and canvas. The canvas never goes darker than the ground, so the ground is untouched and
 // the effect shows only inside the light letters, with no text duplicated in WebGL.
 // Every phenomenon keeps most of each letter light, so the name stays readable throughout.
-// One small raw WebGL2 context per page, paused off screen, absent under reduced motion.
+// One small raw WebGL2 context for the visit, paused off screen, absent under reduced motion.
 
 import type { MotionCore } from './core';
 import { motion } from './state';
@@ -182,43 +182,104 @@ void main() {
 
 let cleanup: (() => void) | null = null;
 
+const WAIT = 900; // milliseconds the page has to itself before the shader is built
+const WAIT_MAX = 6000; // the longest it waits for the 3D parts
+
+/** The canvas, its context, and the program: made once and moved from heading to heading. */
+interface Lab {
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  parallel: { COMPLETION_STATUS_KHR: number } | null;
+  prog: WebGLProgram | null;
+  uTime: WebGLUniformLocation | null;
+  uAspect: WebGLUniformLocation | null;
+  ready: boolean;
+}
+
+let lab: Lab | null = null;
+
+function openLab(doc: Document): Lab | null {
+  if (lab) return lab;
+  const canvas = doc.createElement('canvas');
+  canvas.className = 'chem-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+  if (!gl) return null;
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as Lab['parallel'];
+  lab = { canvas, gl, parallel, prog: null, uTime: null, uAspect: null, ready: false };
+  // A lost context takes the program with it; the next heading starts again.
+  canvas.addEventListener('webglcontextlost', () => {
+    canvas.remove();
+    lab = null;
+  });
+  return lab;
+}
+
+/**
+ * True once the program can be drawn with. This is a large shader. Asking for its link status before
+ * the driver is done froze the page for two seconds, so this asks only whether it is done.
+ */
+function prepare(l: Lab): boolean {
+  const { gl, parallel } = l;
+  if (l.ready) return true;
+  if (!l.prog) {
+    const sh = (type: number, src: string) => {
+      const x = gl.createShader(type)!;
+      gl.shaderSource(x, src);
+      gl.compileShader(x);
+      return x;
+    };
+    l.prog = gl.createProgram()!;
+    gl.attachShader(l.prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(l.prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.bindAttribLocation(l.prog, 0, 'aPos');
+    gl.linkProgram(l.prog);
+    return false;
+  }
+  if (parallel && !gl.getProgramParameter(l.prog, parallel.COMPLETION_STATUS_KHR)) return false;
+  if (!gl.getProgramParameter(l.prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(l.prog) ?? 'link failed');
+  gl.useProgram(l.prog);
+  l.uTime = gl.getUniformLocation(l.prog, 'uTime');
+  l.uAspect = gl.getUniformLocation(l.prog, 'uAspect');
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  l.ready = true;
+  return true;
+}
+
 export function mountChem(doc: Document, core: MotionCore): void {
   cleanup?.();
   cleanup = null;
   if (motion.reduced || new URLSearchParams(location.search).get('world') === 'off') return;
   const host = doc.querySelector<HTMLElement>('[data-chem]');
   if (!host) return;
-  const canvas = doc.createElement('canvas');
-  canvas.className = 'chem-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
-  if (!gl) return;
+  const l = openLab(doc);
+  if (!l) return;
+  const { canvas, gl } = l;
 
-  const sh = (type: number, src: string) => {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    return s;
+  const opened = performance.now();
+  let shown = false;
+  let start = 0;
+  /** The plain heading shows until this says yes. */
+  const show = (): boolean => {
+    // The first build starts after the page's 3D parts have compiled: they share one queue, and
+    // either one would make the other wait.
+    const age = performance.now() - opened;
+    if (age < WAIT || (!l.prog && motion.compiling > 0 && age < WAIT_MAX)) return false;
+    try {
+      if (!prepare(l)) return false;
+    } catch (err) {
+      console.warn('[chem] shader failed', err);
+      core.removeFrame(frame);
+      return false;
+    }
+    host.appendChild(canvas);
+    host.dataset.chemLive = '';
+    start = performance.now() / 1000;
+    return true;
   };
-  const prog = gl.createProgram()!;
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
-  gl.bindAttribLocation(prog, 0, 'aPos');
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    console.warn('[chem] shader failed', gl.getProgramInfoLog(prog));
-    return;
-  }
-  gl.useProgram(prog);
-  const uTime = gl.getUniformLocation(prog, 'uTime');
-  const uAspect = gl.getUniformLocation(prog, 'uAspect');
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-
-  host.appendChild(canvas);
-  host.dataset.chemLive = '';
 
   let w = 1;
   let h = 1;
@@ -237,9 +298,9 @@ export function mountChem(doc: Document, core: MotionCore): void {
   });
   io.observe(host);
 
-  const start = performance.now() / 1000;
   let skip = false;
   const frame = (): void => {
+    if (!shown && !(shown = show())) return;
     if (!visible || motion.reduced || (motion.page === 'home' && motion.heroCovered)) return;
     // Half rate is plenty for slow phenomena, and it halves the cost.
     skip = !skip;
@@ -250,19 +311,20 @@ export function mountChem(doc: Document, core: MotionCore): void {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform1f(uAspect, w / h);
+      gl.uniform1f(l.uAspect, w / h);
     }
     // The first phenomenon starts after the name has finished rising in.
-    gl.uniform1f(uTime, Math.max(0, performance.now() / 1000 - start - 1.2) + 2.2);
+    gl.uniform1f(l.uTime, Math.max(0, performance.now() / 1000 - start - 1.2) + 2.2);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   core.addFrame(frame);
 
+  // The context stays open for the next heading. Closing it while the program was still being built
+  // held the page for about three seconds in the middle of a page change.
   cleanup = () => {
     core.removeFrame(frame);
     ro.disconnect();
     io.disconnect();
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     canvas.remove();
   };
 }

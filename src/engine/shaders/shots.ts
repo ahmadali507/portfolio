@@ -1,4 +1,4 @@
-// Motion graphics over a project's real screenshots. Needs HOLO_GLSL (via SCENES_GLSL) before it.
+// Motion graphics over a project's real screenshots. Needs HOLO_GLSL before it.
 //
 // The shots live in one atlas texture, one 1024 x 512 cell per shot, stacked top to bottom.
 // Each shot plays for SHOT_D seconds:

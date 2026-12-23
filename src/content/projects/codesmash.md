@@ -6,11 +6,11 @@ summary:
 featured: true
 order: 3
 status:
-  value: 'in-progress'
-  placeholder: true
+  value: 'shipped'
+  placeholder: false
 role:
-  value: 'Built at OnePercent Technologies'
-  placeholder: true
+  value: 'Main developer, designer, and software engineer, from the first line to production'
+  placeholder: false
 year:
   value: 2025
   placeholder: true
@@ -47,10 +47,12 @@ features:
   - 'Forfeit and timeout handling'
   - 'Leaderboard and profiles'
   - 'Challenge history'
-proves: 'I can build real-time multiplayer software where the server stays the single source of truth.'
+proves:
+  value: 'I can build real-time multiplayer software where the server stays the single source of truth.'
+  placeholder: false
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

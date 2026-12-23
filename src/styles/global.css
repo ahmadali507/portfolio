@@ -386,6 +386,33 @@ a {
   opacity: 0.45;
 }
 
+/* ---------- the board (engine/world/Board.ts) ----------
+   An empty box where the split-flap board hangs, beside a page heading. The page sizes it here and
+   the 3D reads it, so one set of CSS rules decides where the board goes on every screen. */
+.board {
+  position: absolute;
+  top: calc(var(--header-h) + var(--space-7));
+  right: var(--page-gutter);
+  width: min(32vw, 29rem);
+  aspect-ratio: 1.7;
+  pointer-events: none;
+}
+
+/* Tall screens: it hangs above the heading, and the heading makes room (.under-board). */
+@media (max-aspect-ratio: 9/10) {
+  .board {
+    --board-w: min(76vw, 26rem);
+    top: calc(var(--header-h) + var(--space-4));
+    right: calc(50% - var(--board-w) / 2);
+    width: var(--board-w);
+  }
+
+  /* Doubled, so it outranks the padding each page sets for its own heading. */
+  .under-board.under-board.under-board {
+    padding-top: calc(var(--header-h) + min(76vw, 26rem) / 1.7 + var(--space-7));
+  }
+}
+
 /* ---------- the trail: one thick accent line down the home page (motion/trail.ts) ----------
    It paints above the section backgrounds and below their content. For that the sections must
    not form stacking contexts of their own, and their content sits one level above the line. */

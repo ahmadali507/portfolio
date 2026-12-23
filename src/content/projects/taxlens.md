@@ -48,10 +48,12 @@ features:
   - 'Government project grid with budget, progress, ministry, and status'
   - 'Public view by date range with bar and pie charts'
   - 'Light and dark themes'
-proves: 'I can design one data model that safely serves two very different audiences, and own the pipeline that feeds it.'
+proves:
+  value: 'I can design one data model that safely serves two very different audiences, and own the pipeline that feeds it.'
+  placeholder: false
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

@@ -1,0 +1,316 @@
+---
+// The hour finder: one moment on five clocks. Each row is the reader's day in Islamabad hours, drawn as
+// twenty-four bars that stand tall while it is daytime in that place. Dragging the marker (or the arrow
+// keys on the slider) reads the same moment everywhere. It works out the time zones in the browser
+// (motion/about.ts), so summer time is always right. Without JavaScript the sentence stands alone.
+import { CLOCKS } from '@/config/about';
+import { PERSON } from '@/config/site';
+---
+
+<section class="ho" aria-labelledby="ho-title" data-chapter="Working together">
+  <div class="page in">
+    <header class="head">
+      <p class="label">Working together</p>
+      <h2 class="sec-title" id="ho-title" data-slide><span class="dim">One moment,</span><span>five clocks</span></h2>
+      <p class="text">
+        I work from Islamabad, and the clients of {PERSON.company} are in the US, the UK, and the Middle East.
+        <span class="live">Drag the marker to find an hour that suits you too.</span>
+      </p>
+    </header>
+
+    <div class="chart" data-hours data-rise>
+      <div class="rows">
+        {
+          CLOCKS.map((c) => (
+            <div class="row" data-zone={c.zone}>
+              <p class="place">
+                <span class="city">{c.city}</span>
+                <span class="region">{c.region}</span>
+              </p>
+              <div class="bars" aria-hidden="true">
+                {Array.from({ length: 24 }, (_, h) => (
+                  <i style={`--x:${((h + 0.5) / 24).toFixed(4)}`} />
+                ))}
+              </div>
+              <p class="time">
+                <span data-time>--:--</span>
+                <span class="day" data-day />
+              </p>
+            </div>
+          ))
+        }
+        <div class="glass" data-hours-drag>
+          <span class="line" aria-hidden="true"><span class="grip" /></span>
+        </div>
+      </div>
+      <div class="foot">
+        <label>
+          <span class="visually-hidden">Time in Islamabad</span>
+          <input type="range" min="0" max="1425" step="15" value="900" data-hours-input />
+        </label>
+        <p class="note">Bright bars are 09:00 to 18:00 in that place. Each city stands in for its region.</p>
+        <button type="button" data-hours-now>Back to now</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ho {
+    border-top: var(--hairline);
+    padding-block: var(--space-9);
+    overflow-x: clip;
+  }
+
+  .in {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .head {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .head .sec-title {
+    font-size: clamp(1.625rem, 6.6vw, 6rem);
+  }
+
+  .text {
+    max-width: 46rem;
+    margin-top: var(--space-2);
+    color: var(--color-ink-muted);
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  :global(html:not(.js)) .live,
+  :global(html:not(.js)) .chart {
+    display: none;
+  }
+
+  .chart {
+    --side: 10rem;
+    --end: 8.5rem;
+    --p: 0.625;
+  }
+
+  .rows {
+    position: relative;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr) var(--end);
+    align-items: center;
+    height: clamp(4.5rem, 10svh, 6rem);
+    border-top: var(--hairline);
+  }
+
+  .row:nth-last-child(2) {
+    border-bottom: var(--hairline);
+  }
+
+  .place {
+    display: grid;
+    gap: 0.15rem;
+    line-height: 1.2;
+  }
+
+  .city {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .region {
+    font-size: var(--text-mono);
+    color: var(--color-ink-muted);
+  }
+
+  .bars {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    align-items: center;
+    height: 100%;
+  }
+
+  /* A bar grows as the marker comes near, on top of the height its hour gives it. */
+  .bars i {
+    --near: max(0, 1 - 14 * max(var(--x) - var(--p), var(--p) - var(--x)));
+    justify-self: center;
+    width: clamp(2px, 28%, 10px);
+    height: calc(12% + var(--h, 0.2) * 52%);
+    border-radius: 999px;
+    background: #3a3a3a;
+    transform: scaleY(calc(1 + var(--near) * 0.42));
+    transition:
+      transform 220ms var(--ease-out),
+      background-color var(--dur-med) var(--ease-out);
+  }
+
+  .bars i[data-day] {
+    background: var(--color-ink);
+  }
+
+  .time {
+    display: grid;
+    justify-items: end;
+    font-family: var(--font-body);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time [data-time] {
+    font-size: clamp(1.375rem, 2.2vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #8c8c8c;
+    transition: color var(--dur-med) var(--ease-out);
+  }
+
+  .row[data-open] [data-time] {
+    color: var(--color-ink);
+  }
+
+  .day {
+    font-size: var(--text-label);
+    color: var(--color-ink-muted);
+  }
+
+  .day:empty {
+    display: none;
+  }
+
+  /* The marker, over the bars only. */
+  .glass {
+    position: absolute;
+    inset: 0 var(--end) 0 var(--side);
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .line {
+    position: absolute;
+    inset: -0.75rem auto -0.75rem calc(var(--p) * 100%);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-trace);
+  }
+
+  .grip {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--color-trace);
+    transform: translate(-50%, -50%);
+    transition: transform 400ms var(--ease-expo);
+  }
+
+  .glass:active .grip {
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+
+  @media (hover: hover) {
+    .glass:hover .grip {
+      transform: translate(-50%, -50%) scale(1.3);
+    }
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    padding-top: var(--space-6);
+  }
+
+  /* The slider is the keyboard's way in; the marker is what it moves, so it shows only on focus. */
+  .foot label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .foot label:focus-within {
+    position: static;
+    width: 100%;
+    height: auto;
+    clip-path: none;
+  }
+
+  .foot input {
+    width: 100%;
+    accent-color: var(--color-trace);
+  }
+
+  .note {
+    color: var(--color-ink-muted);
+    font-size: var(--text-mono);
+  }
+
+  .foot button {
+    min-height: 2.75rem;
+    padding-inline: var(--space-5);
+    border: 1px solid #5a5a5a;
+    border-radius: 999px;
+    background: transparent;
+    font-size: var(--text-mono);
+    transition: border-color var(--dur-med) var(--ease-out);
+  }
+
+  .foot button:hover {
+    border-color: var(--color-ink);
+  }
+
+  @media (max-width: 48rem) {
+    .chart {
+      --side: 0rem;
+      --end: 0rem;
+    }
+
+    .row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto 3.25rem;
+      height: auto;
+      padding-block: var(--space-3) var(--space-1);
+    }
+
+    /* The marker passes behind the words, never through them. */
+    .place,
+    .time {
+      position: relative;
+      z-index: 1;
+      background: var(--color-bg);
+      pointer-events: none;
+    }
+
+    .place {
+      justify-self: start;
+      padding-right: var(--space-2);
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+    }
+
+    .bars {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .time {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      padding-left: var(--space-2);
+      flex-direction: row-reverse;
+    }
+  }
+</style>

@@ -3,8 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { DRAFT_PREVIEW } from '@/config/site';
-import { toneForSlug, type Tone } from './tones';
-import { paletteFor } from './palettes';
 
 export type Project = CollectionEntry<'projects'>;
 
@@ -56,7 +54,7 @@ export const hasPlaceholders = (p: Project): boolean => {
     d.placeholder ||
     d.media.placeholder ||
     d.links.some((l) => l.placeholder) ||
-    [d.summary, d.status, d.role, d.year, d.stack, d.problem, d.outcome].some((f) => f.placeholder)
+    [d.summary, d.status, d.role, d.year, d.stack, d.problem, d.outcome, d.proves].some((f) => f.placeholder)
   );
 };
 
@@ -67,17 +65,9 @@ export const STATUS_LABEL = {
   proposal: 'Proposal',
 } as const;
 
-/** Motion-graphic scene id for a project (src/lib/palettes.ts). */
-export const patternFor = (p: Project): number => paletteFor(p.id).scene;
-
-/** Two words for the card's corner label. */
-export const kindFor = (p: Project): string => paletteFor(p.id).kind;
-
 /** Stable 0..1 seed per project, so loops do not run in lockstep. */
 export const seedFor = (p: Project): number => {
   let h = 2166136261;
   for (const ch of p.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return (h % 1000) / 1000;
 };
-
-export const toneForProject = (p: Project): Tone => toneForSlug(p.id);

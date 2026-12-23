@@ -7,10 +7,10 @@ featured: false
 order: 7
 status:
   value: 'shipped'
-  placeholder: true
+  placeholder: false
 role:
-  value: 'Built at OnePercent Technologies'
-  placeholder: true
+  value: 'Main developer, designer, and software engineer, from the first line to production'
+  placeholder: false
 year:
   value: 2025
   placeholder: true
@@ -18,10 +18,10 @@ stack:
   value: ['Next.js', 'TypeScript', 'FastAPI', 'LangChain', 'Vapi', 'OpenAI API']
   placeholder: false
 problem:
-  value: 'Placeholder. Replace with the problem this project solved.'
+  value: 'Reading a list of interview questions is not practice. Saying the answers out loud, against a clock, usually needs a second person to ask and to say what to fix.'
   placeholder: true
 outcome:
-  value: 'Placeholder. Replace with what changed once it shipped, in plain words.'
+  value: 'A user generates an interview, answers it by voice, and reads a score for each skill with the areas to improve.'
   placeholder: true
 links:
   - label: 'Project link'
@@ -44,9 +44,12 @@ features:
   - 'A score for every interview'
   - 'Skill radar'
   - 'A list of areas to improve'
+proves:
+  value: 'I can put a voice agent, retrieval, and scoring behind one simple flow: ask, listen, and tell the user what to work on next.'
+  placeholder: true
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

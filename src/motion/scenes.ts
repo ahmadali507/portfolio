@@ -11,7 +11,6 @@ import { mountChem } from './chem';
 import { mountTyped } from './typed';
 import { mountCarousel } from './carousel';
 import { mountTrail } from './trail';
-import { mountSpotlights } from './spotlight';
 
 const EXPO = 'expo.out';
 
@@ -21,7 +20,7 @@ export function mountScenes(doc: Document, core: MotionCore): void {
   mountTyped(doc, core);
   mountCarousel(doc, core);
   mountTrail(doc);
-  mountSpotlights(doc, core);
+  if (doc.querySelector('[data-about]')) void import('./about').then((m) => m.mountAbout(doc, core));
   if (motion.reduced) return;
   revealLines(doc);
   rise(doc);
@@ -31,7 +30,7 @@ export function mountScenes(doc: Document, core: MotionCore): void {
   stackCards(doc);
   journey(doc);
   workGallery(doc);
-  drum(doc, core);
+  skills(doc, core);
   magnetic(doc);
   peek(doc);
   anchors(doc, core);
@@ -137,15 +136,45 @@ function stackCards(doc: Document): void {
   const cards = Array.from(stack.querySelectorAll<HTMLElement>('[data-stack-card]'));
   const last = cards[cards.length - 1];
   if (!last) return;
+  // A card comes to the front only when the pointer moves over it, and goes back the moment the
+  // page scrolls, so a resting cursor never lifts a card over the ones arriving on top of it.
+  let front: HTMLElement | null = null;
+  const settle = (): void => {
+    if (!front) return;
+    delete front.dataset.front;
+    stack.removeAttribute('data-has-front');
+    front = null;
+  };
+  window.addEventListener('scroll', settle, { passive: true });
+  stack.addEventListener('pointerleave', settle);
   // The light on a hovered card follows the pointer across it.
   stack.addEventListener('pointermove', (event) => {
     const face = (event.target as HTMLElement).closest<HTMLElement>('[data-stack-face]');
     if (!face) return;
+    const card = face.closest<HTMLElement>('[data-stack-card]');
+    if (event.pointerType === 'mouse' && card && card !== front) {
+      settle();
+      front = card;
+      card.dataset.front = '';
+      card.dataset.play = '';
+      stack.setAttribute('data-has-front', '');
+    }
     const box = face.getBoundingClientRect();
     face.style.setProperty('--mx', (event.clientX - box.left).toFixed(0) + 'px');
     face.style.setProperty('--my', (event.clientY - box.top).toFixed(0) + 'px');
   });
   cards.forEach((card, i) => {
+    // The picture on a card plays from when it has mostly arrived until the next one covers it.
+    ScrollTrigger.create({
+      trigger: card,
+      start: 'top 70%',
+      endTrigger: cards[i + 1] ?? stack,
+      end: cards[i + 1] ? 'top 45%' : 'bottom 15%',
+      onToggle: (self) => {
+        card.toggleAttribute('data-live', self.isActive);
+        if (self.isActive) card.dataset.play = '';
+      },
+    });
     const face = card.querySelector<HTMLElement>('[data-stack-face]');
     const behind = cards.length - 1 - i; // how many cards end up on top of this one
     if (!face || behind === 0) return;
@@ -187,7 +216,7 @@ function journey(doc: Document): void {
   });
 }
 
-// ---------- Work: a pinned gallery. Scroll turns the 3D spiral; the DOM shows the project in front ----------
+// ---------- Work: a pinned gallery. Scroll picks the project; its copy and its 3D screens change to it ----------
 function workGallery(doc: Document): void {
   const section = doc.querySelector<HTMLElement>('[data-work]');
   if (!section) return;
@@ -208,7 +237,7 @@ function workGallery(doc: Document): void {
       it.inert = j !== i;
     }
     if (count) count.textContent = String(i + 1).padStart(2, '0');
-    motion.hover = -1;
+    motion.workActive = i;
   };
   setActive(0);
 
@@ -217,12 +246,13 @@ function workGallery(doc: Document): void {
     start: 'top top',
     end: 'bottom bottom',
     onUpdate: (self) => {
-      // Dwell at each project: ease between whole positions so a card rests at the front.
-      const x = self.progress * (n - 1);
-      const f = x - Math.floor(x);
-      const e = gsap.utils.clamp(0, 1, (f - 0.22) / 0.56);
-      motion.workPos = Math.floor(x) + e * e * (3 - 2 * e);
-      setActive(Math.round(x));
+      // Equal shares of the scroll. Scroll only picks the project; the change plays in time, so the
+      // section never rests between two of them. A little slack at each border stops a flicker.
+      const x = self.progress * n;
+      const near = Math.min(n - 1, Math.floor(x));
+      const slack = 0.05;
+      if ((near > active && x > active + 1 + slack) || (near < active && x < active - slack)) setActive(near);
+      motion.workPos = x - 0.5;
       if (bar) bar.style.transform = `scaleX(${self.progress.toFixed(4)})`;
     },
   });
@@ -240,133 +270,69 @@ function workGallery(doc: Document): void {
   });
 }
 
-// ---------- Practice: a pinned drum. Scroll turns a five-sided prism, one practice per face ----------
-// The section pins; scroll progress sets a target position that dwells on each face, and the frame
-// loop damps the drum toward it. Faces turning away darken; the pointer tilts the whole drum. On
-// the way in, the drum rises and stands up from a tipped-back pose.
-let drumStop: (() => void) | null = null;
-
-function drum(doc: Document, core: MotionCore): void {
-  drumStop?.();
-  drumStop = null;
-  const section = doc.querySelector<HTMLElement>('[data-drum]');
-  const ring = section?.querySelector<HTMLElement>('[data-drum-ring]');
-  const stage = section?.querySelector<HTMLElement>('[data-drum-stage]');
-  if (!section || !ring || !stage) return;
-  const faces = Array.from(ring.querySelectorAll<HTMLElement>('[data-face]'));
-  const ticks = Array.from(section.querySelectorAll<HTMLElement>('[data-drum-tick]'));
-  const count = section.querySelector<HTMLElement>('[data-drum-count]');
-  const n = faces.length;
+// ---------- Skills: scroll picks the role; the list opens on it and the cube turns to it ----------
+// The About page's product section uses the same hooks: scroll picks how much of it is built.
+// The turn itself plays in time (engine/world/SkillCube.ts), so the section never rests between two
+// roles. Without the 3D layer there is no cube to pin, and the section stays an open list.
+function skills(doc: Document, core: MotionCore): void {
+  const section = doc.querySelector<HTMLElement>('[data-skills]');
+  if (!section || doc.getElementById('world')?.dataset.state === 'poster') return;
+  const roles = Array.from(section.querySelectorAll<HTMLElement>('[data-skill-role]'));
+  const n = roles.length;
   if (n < 2) return;
   section.dataset.live = '';
-  const step = 360 / n;
-  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  let target = 0;
-  let pos = 0;
-  let enterT = 0;
-  let enter = 0;
-  let tiltX = 0;
-  let tiltY = 0;
-  let tiltXT = 0;
-  let tiltYT = 0;
-  let active = -1;
-  let dirty = true;
-
+  let active = 0;
   const setActive = (i: number): void => {
     if (i === active) return;
     active = i;
+    motion.skill = i;
+    motion.skillHover = -1;
     for (let j = 0; j < n; j++) {
-      // Only the face in front takes the pointer and the keyboard.
-      faces[j]!.inert = j !== i;
-      const t = ticks[j];
-      if (t) {
-        if (j === i) t.dataset.active = '';
-        else delete t.dataset.active;
-      }
+      if (j === i) roles[j]!.dataset.active = '';
+      else delete roles[j]!.dataset.active;
     }
-    if (count) count.textContent = String(i + 1).padStart(2, '0');
   };
-  setActive(0);
 
-  ScrollTrigger.create({
+  const pinned = ScrollTrigger.create({
     trigger: section,
     start: 'top top',
     end: 'bottom bottom',
     onUpdate: (self) => {
-      // Dwell on each face: ease between whole positions so a face rests square to the reader.
-      const x = self.progress * (n - 1);
-      const f = x - Math.floor(x);
-      const e = gsap.utils.clamp(0, 1, (f - 0.2) / 0.6);
-      target = Math.floor(x) + e * e * (3 - 2 * e);
-      dirty = true;
+      // Equal shares of the scroll. A little slack at each border keeps a resting wheel from
+      // flicking back and forth between two roles.
+      const x = self.progress * n;
+      const near = Math.min(n - 1, Math.floor(x));
+      const slack = 0.06;
+      if (near > active && x > active + 1 + slack) setActive(near);
+      else if (near < active && x < active - slack) setActive(near);
+      motion.skillLean = gsap.utils.clamp(-0.5, 0.5, x - active - 0.5);
     },
   });
   ScrollTrigger.create({
     trigger: section,
     start: 'top bottom',
     end: 'top top',
-    onUpdate: (self) => {
-      enterT = self.progress;
-      dirty = true;
-    },
+    onUpdate: (self) => (motion.skillIn = self.progress),
+  });
+  ScrollTrigger.create({
+    trigger: section,
+    start: 'bottom bottom',
+    end: 'bottom top',
+    onUpdate: (self) => (motion.skillOut = self.progress),
   });
 
-  const onMove = (e: PointerEvent): void => {
-    const r = stage.getBoundingClientRect();
-    tiltYT = ((e.clientX - r.left) / r.width - 0.5) * 10;
-    tiltXT = -((e.clientY - r.top) / r.height - 0.5) * 7;
-    dirty = true;
-  };
-  const onLeave = (): void => {
-    tiltXT = 0;
-    tiltYT = 0;
-    dirty = true;
-  };
-  if (fine) {
-    stage.addEventListener('pointermove', onMove);
-    stage.addEventListener('pointerleave', onLeave);
-  }
-
-  const frame = (_time: number, deltaMs: number): void => {
-    if (!dirty) return;
-    const dt = Math.min(deltaMs, 64) / 1000;
-    const k = 1 - Math.exp(-7 * dt);
-    const kt = 1 - Math.exp(-4 * dt);
-    pos += (target - pos) * k;
-    enter += (enterT - enter) * k;
-    tiltX += (tiltXT - tiltX) * kt;
-    tiltY += (tiltYT - tiltY) * kt;
-    const settled =
-      Math.abs(target - pos) < 1e-4 &&
-      Math.abs(enterT - enter) < 1e-4 &&
-      Math.abs(tiltXT - tiltX) < 1e-3 &&
-      Math.abs(tiltYT - tiltY) < 1e-3;
-    if (settled) {
-      pos = target;
-      enter = enterT;
-      dirty = false;
-    }
-    const ease = 1 - Math.pow(1 - enter, 3);
-    ring.style.setProperty('--rot', `${(pos * step).toFixed(3)}deg`);
-    ring.style.setProperty('--enter', ease.toFixed(4));
-    ring.style.setProperty('--tx', `${tiltX.toFixed(3)}deg`);
-    ring.style.setProperty('--ty', `${tiltY.toFixed(3)}deg`);
-    // Distance around the prism, in faces: the last face sits next to the first.
-    for (let i = 0; i < n; i++) {
-      const d = Math.abs(i - pos);
-      faces[i]!.style.setProperty('--a', Math.min(d, n - d).toFixed(3));
-    }
-    setActive(Math.min(n - 1, Math.max(0, Math.round(pos))));
-  };
-  core.addFrame(frame);
-
-  drumStop = () => {
-    core.removeFrame(frame);
-    stage.removeEventListener('pointermove', onMove);
-    stage.removeEventListener('pointerleave', onLeave);
-  };
-  doc.addEventListener('astro:before-swap', () => drumStop?.(), { once: true });
+  roles.forEach((role, i) => {
+    role.querySelector('[data-skill-go]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      core.scrollTo(pinned.start + ((i + 0.5) / n) * (pinned.end - pinned.start));
+    });
+    role.querySelectorAll<HTMLElement>('[data-tile]').forEach((name) => {
+      name.addEventListener('pointerenter', () => {
+        if (i === active) motion.skillHover = Number(name.dataset.tile);
+      });
+      name.addEventListener('pointerleave', () => (motion.skillHover = -1));
+    });
+  });
 }
 
 // ---------- Magnetic controls: pulled a little toward the pointer, damped back on leave ----------
@@ -407,13 +373,13 @@ function peek(doc: Document): void {
   });
   list.querySelectorAll<HTMLElement>('[data-peek-row]').forEach((row) => {
     row.addEventListener('pointerenter', () => {
-      peekEl.dataset.slug = row.dataset.slug ?? '';
-      peekEl.dataset.pattern = row.dataset.pattern ?? '0';
-      peekEl.dataset.seed = row.dataset.seed ?? '0';
-      peekEl.dataset.base = row.dataset.base ?? '';
-      peekEl.dataset.line = row.dataset.line ?? '';
-      peekEl.dataset.accent = row.dataset.accent ?? '';
-      gsap.to(peekEl, { scale: 1, opacity: 1, duration: 0.5, ease: EXPO });
+      // Only a project with real screens has something to preview; the other rows open in place.
+      const slug = row.dataset.slug;
+      if (slug) {
+        peekEl.dataset.slug = slug;
+        peekEl.dataset.seed = row.dataset.seed ?? '0';
+      }
+      gsap.to(peekEl, { scale: slug ? 1 : 0.6, opacity: slug ? 1 : 0, duration: 0.5, ease: EXPO });
     });
   });
   list.addEventListener('pointerleave', () => gsap.to(peekEl, { scale: 0.6, opacity: 0, duration: 0.4, ease: 'power3.out' }));
@@ -421,7 +387,7 @@ function peek(doc: Document): void {
 
 // ---------- In-page anchors go through Lenis for one smooth, interruptible glide ----------
 function anchors(doc: Document, core: MotionCore): void {
-  doc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]:not([href="#"])').forEach((a) => {
+  doc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]:not([href="#"]):not([data-skill-go])').forEach((a) => {
     a.addEventListener('click', (e) => {
       const target = doc.querySelector<HTMLElement>(a.getAttribute('href') ?? '');
       if (!target) return;

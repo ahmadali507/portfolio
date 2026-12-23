@@ -54,10 +54,12 @@ features:
   - 'Printed hardcover with a live shipping quote and tracking'
   - 'Public share links'
   - 'English and Czech stores'
-proves: 'I can take a hard AI orchestration problem and ship it as a live product that takes payments in two markets, with the tooling to recover when production goes wrong.'
+proves:
+  value: 'I can take a hard AI orchestration problem and ship it as a live product that takes payments in two markets, with the tooling to recover when production goes wrong.'
+  placeholder: false
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

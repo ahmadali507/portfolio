@@ -7,7 +7,8 @@ import Todo from './Todo.astro';
 import { REVIEWS, REVIEWS_UNVERIFIED, UPWORK_REVIEWS } from '@/config/testimonials';
 import { CONTACT } from '@/config/site';
 
-const slides = [...REVIEWS, ...UPWORK_REVIEWS];
+// The published client story first, then the written Upwork reviews, then the lines from the video.
+const slides = [...REVIEWS.slice(0, 1), ...UPWORK_REVIEWS, ...REVIEWS.slice(1)];
 const upwork = CONTACT.find((c) => c.label === 'Upwork');
 const pad = (n: number) => String(n).padStart(2, '0');
 const initials = (name: string) =>
@@ -18,7 +19,7 @@ const initials = (name: string) =>
     .slice(0, 2);
 ---
 
-<section class="said" id="reviews" aria-labelledby="said-title">
+<section class="said" id="reviews" aria-labelledby="said-title" data-chapter="Reviews">
   <header class="sec-head said-head page">
     <p class="label">Reviews</p>
     <h2 class="sec-title" id="said-title"><span class="dim">In their</span><span>words</span></h2>
@@ -35,7 +36,7 @@ const initials = (name: string) =>
               <blockquote>“{s.text}”</blockquote>
               <figcaption>
                 <span class="avatar" aria-hidden="true">
-                  {initials(s.name)}
+                  {s.name === 'Upwork client' ? '5.0' : initials(s.name)}
                 </span>
                 <span class="who">
                   <b>{s.name}</b>
@@ -55,7 +56,7 @@ const initials = (name: string) =>
   </div>
 
   <p class="label said-foot page">
-    Top Rated on Upwork
+    Top Rated on Upwork. 100% Job Success
     {upwork && !upwork.placeholder && <a href={upwork.href}>See the profile</a>}
     <Todo when={REVIEWS_UNVERIFIED} text="Verify wording" />
     <Todo when={UPWORK_REVIEWS.length === 0} text="Upwork reviews to add" />
@@ -233,15 +234,34 @@ const initials = (name: string) =>
   }
 
   .car[data-live] .card {
-    --step: calc(var(--cw) * 0.76);
+    --step: calc(var(--cw) * 0.9);
     grid-area: 1 / 1;
     z-index: var(--z, 1);
-    opacity: max(0, calc(1 - var(--a, 0) * 0.34));
+    /* Solid all the way round the arc, so two cards never read through each other. A card only
+       fades at the very end, where it wraps from one side to the other. */
+    opacity: clamp(0, calc((2.6 - var(--a, 0)) * 1.6), 1);
     transform: translateX(calc(var(--d, 0) * var(--step))) translateZ(calc(var(--a, 0) * -110px))
       rotateY(calc(var(--d, 0) * -15deg)) scale(calc(1 - var(--a, 0) * 0.08));
     /* Placed every frame by motion/carousel.ts, so no transition: the drift is the motion. */
     will-change: transform, opacity;
     cursor: pointer;
+  }
+
+  .car[data-live] .card figure {
+    position: relative;
+    border-color: rgb(255 255 255 / 0.14);
+    background: #0f0f0f;
+  }
+
+  /* The shade that falls on a card as it turns away from the front. */
+  .car[data-live] .card figure::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--color-bg);
+    opacity: clamp(0, calc(var(--a, 0) * 0.42), 0.78);
+    pointer-events: none;
   }
 
   .car[data-live] .card[data-on] {

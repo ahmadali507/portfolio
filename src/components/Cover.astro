@@ -1,32 +1,19 @@
 ---
-// Project cover on a case study: the project's screenshots under a spotlight
-// (components/Spotlight.astro). Projects without screenshots show the generated relief.
-import Spotlight from './Spotlight.astro';
-import type { Tone } from '@/lib/tones';
+// Project cover on a case study: the project's own screens, as a deck of 3D panels
+// (engine/world/Screens.ts). Without the 3D layer the first one shows as a still. A project with
+// no approved screenshots has no cover, and nothing stands in for it (pages/work/[slug].astro).
+import Screens from './Screens.astro';
 
 interface Props {
   title: string;
   slug: string;
-  pattern: number;
-  seed: number;
-  tone: Tone;
-  size?: 'feature' | 'hero';
 }
-const { title, slug, pattern, seed, tone, size = 'feature' } = Astro.props;
+const { title, slug } = Astro.props;
 ---
 
-<figure
-  class:list={['cover', size]}
-  data-slug={slug}
-  data-pattern={pattern}
-  data-seed={seed.toFixed(3)}
-  data-base={tone.base}
-  data-line={tone.line}
-  data-accent={tone.accent}
-  style={`--relief-bg:${tone.base};--relief-ink:${tone.line}`}
->
-  <div class="frame">
-    <Spotlight slug={slug} title={title} pattern={pattern} seed={seed} eager={size === 'hero'} />
+<figure class="cover">
+  <div class="frame" data-screens-stage>
+    <Screens slug={slug} title={title} eager />
   </div>
   <slot />
 </figure>
@@ -39,24 +26,15 @@ const { title, slug, pattern, seed, tone, size = 'feature' } = Astro.props;
 
   .frame {
     position: relative;
-    aspect-ratio: 16 / 10;
     overflow: hidden;
-    border-radius: var(--radius-card);
-    background: var(--relief-bg);
+    aspect-ratio: 2.05;
+    max-height: 86svh;
+    margin: clamp(1.5rem, 5vw, 4.5rem) auto clamp(0.5rem, 2vw, 2rem);
+    border-radius: 0.75rem;
   }
 
-  .hero .frame {
-    aspect-ratio: 21 / 9;
-  }
-
-  /* Live: the WebGL plate draws over this box, so the SVG steps aside. */
-  :global(html[data-plates='live']) .frame :global(.relief) {
+  /* The 3D panels stand where the still was; it keeps the space and the alt text. */
+  :global(html[data-panels='live']) .frame {
     opacity: 0;
-  }
-
-  @media (max-width: 40rem) {
-    .hero .frame {
-      aspect-ratio: 4 / 3;
-    }
   }
 </style>

@@ -48,10 +48,12 @@ features:
   - 'Sync of selected record types'
   - 'Pause, resume, or reschedule'
   - 'Ready queries for recurring revenue, churn, and data freshness'
-proves: 'I can design and own a production data pipeline end to end, on a very small infrastructure budget.'
+proves:
+  value: 'I can design and own a production data pipeline end to end, on a very small infrastructure budget.'
+  placeholder: false
 media:
   placeholder: false
-public: false
+public: true
 placeholder: false
 ---
 

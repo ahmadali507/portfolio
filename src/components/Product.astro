@@ -1,0 +1,278 @@
+---
+// One product, put together from the ground up. The section pins; scroll picks the layer, the list
+// opens on it, and its plate lands on the stack (engine/world/ProductStack.ts). The hooks are the ones
+// the skills chapter uses (skills() in motion/scenes.ts). Without JavaScript, without WebGL, or under
+// reduced motion this is a plain open list.
+import { LAYERS } from '@/config/about';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="pr" aria-labelledby="pr-title" data-chapter="What I build" data-skills style={`--n:${LAYERS.length}`}>
+  <div class="pin" data-skills-pin>
+    <div class="page in">
+      <header class="head">
+        <p class="label">What I build</p>
+        <h2 class="sec-title" id="pr-title"><span class="dim">One product,</span><span>five layers</span></h2>
+      </header>
+      <ol class="layers" role="list">
+        {
+          LAYERS.map((l, i) => (
+            <li class:list={['layer', { whole: i === LAYERS.length - 1 }]} id={`layer-${i + 1}`} data-skill-role data-active={i === 0 ? '' : undefined}>
+              <h3>
+                <a href={`#layer-${i + 1}`} data-skill-go>
+                  <span class="num" aria-hidden="true">{i < LAYERS.length - 1 ? pad(i + 1) : ''}</span>
+                  <span>{l.area}</span>
+                </a>
+              </h3>
+              <div class="fold">
+                <div class="fold-in">
+                  <p>{l.line}</p>
+                  {l.tools.length > 0 && (
+                    <ul class="tools" role="list">
+                      {l.tools.map((t) => (
+                        <li>{t}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="stage" data-product-stage aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pr {
+    position: relative;
+    border-top: var(--hairline);
+    padding-block: var(--space-9);
+  }
+
+  .in {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .head {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .head .sec-title {
+    font-size: clamp(1.75rem, 3.4vw, 3.5rem);
+    white-space: nowrap;
+  }
+
+  .stage {
+    display: none;
+  }
+
+  .layer {
+    position: relative;
+    border-top: var(--hairline);
+  }
+
+  .layer:last-child {
+    border-bottom: var(--hairline);
+  }
+
+  h3 {
+    font-size: clamp(1.0625rem, 0.95rem + 0.55vw, 1.4375rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  h3 a {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    align-items: baseline;
+    min-height: 44px;
+    padding-block: 0.75rem;
+    text-decoration: none;
+  }
+
+  .num {
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-muted);
+  }
+
+  .fold-in {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 32rem;
+    padding: 0 0 var(--space-5) 2.5rem;
+  }
+
+  .fold-in p {
+    color: var(--color-ink-muted);
+  }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0;
+  }
+
+  .tools li:not(:last-child)::after {
+    content: '/';
+    margin-inline: 0.5em;
+    color: #5a5a5a;
+  }
+
+  /* ---------- live: pinned beside the stack ---------- */
+  .pr[data-live] {
+    height: calc(var(--n) * 66svh + 100svh);
+    padding: 0;
+  }
+
+  .pr[data-live] .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .pr[data-live] .in {
+    height: 100%;
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: var(--space-7);
+    row-gap: clamp(1.25rem, 5svh, 3.25rem);
+    padding-block: calc(var(--header-h) + clamp(1.5rem, 7svh, 4.5rem)) clamp(1.25rem, 4svh, 2.5rem);
+  }
+
+  .pr[data-live] .layers {
+    align-self: start;
+  }
+
+  .pr[data-live] .stage {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: calc(-1 * clamp(1rem, 5svh, 3.5rem));
+  }
+
+  .pr[data-live] .layer::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--color-trace);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 800ms var(--ease-expo);
+  }
+
+  .pr[data-live] .layer[data-active]::before {
+    transform: none;
+  }
+
+  .pr[data-live] h3 a {
+    color: #8c8c8c;
+    transition: color 400ms var(--ease-out);
+  }
+
+  .pr[data-live] .layer[data-active] h3 a,
+  .pr[data-live] h3 a:hover {
+    color: var(--color-ink);
+  }
+
+  .pr[data-live] .layer[data-active] .num {
+    color: var(--color-trace-ink);
+  }
+
+  .pr[data-live] .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 750ms var(--ease-expo),
+      opacity 220ms var(--ease-out);
+  }
+
+  .pr[data-live] .layer[data-active] .fold {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition:
+      grid-template-rows 750ms var(--ease-expo),
+      opacity 500ms var(--ease-out) 180ms;
+  }
+
+  .pr[data-live] .fold-in {
+    overflow: hidden;
+    padding-block: 0;
+  }
+
+  .pr[data-live] .fold-in::after {
+    content: '';
+    height: 0.75rem;
+  }
+
+  /* Tall screens: the stack on top, the open layer under it. */
+  @media (max-width: 56rem) {
+    .pr[data-live] .in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      row-gap: var(--space-3);
+      padding-block: calc(var(--header-h) + var(--space-5)) var(--space-6);
+    }
+
+    .pr[data-live] .stage {
+      grid-column: 1;
+      grid-row: 2;
+      margin-block: 0;
+    }
+
+    /* The stack runs on down behind the words, so they stand on solid ground. */
+    .pr[data-live] .layers {
+      position: relative;
+      z-index: 1;
+      grid-row: 3;
+      background: var(--color-bg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pr[data-live] .layer {
+      grid-area: 1 / 1;
+      border-bottom: 0;
+      visibility: hidden;
+      opacity: 0;
+      transition:
+        opacity 250ms var(--ease-out),
+        visibility 0s 250ms;
+    }
+
+    .pr[data-live] .layer[data-active] {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 450ms var(--ease-out) 200ms;
+    }
+
+    .pr[data-live] .fold {
+      grid-template-rows: 1fr;
+    }
+
+    .pr[data-live] .fold-in {
+      padding-left: 0;
+    }
+
+    .pr[data-live] .whole h3 a {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pr[data-live] .whole .num {
+      display: none;
+    }
+  }
+</style>

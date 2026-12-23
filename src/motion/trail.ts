@@ -14,8 +14,9 @@ import { motion } from './state';
 
 const NS = 'http://www.w3.org/2000/svg';
 const TIP = 0.62; // where the tip sits, as a fraction of the viewport height
-const CROSS = 100; // half the height of a crossing, in pixels
+const CROSS = 100; // how far above a section boundary a crossing starts, in pixels
 const STRIDE = 210; // distance between wobbles along an edge
+const PIECES = 16; // straight pieces each curve is measured in
 
 let stop: (() => void) | null = null;
 
@@ -55,10 +56,13 @@ export function mountTrail(doc: Document): void {
     const gutter = page
       ? Math.max(16, page.getBoundingClientRect().left - box.left + parseFloat(getComputedStyle(page).paddingLeft || '0'))
       : 16;
-    const thick = Math.max(9, Math.min(34, gutter * 0.55));
-    const left = Math.max(thick, gutter * 0.5);
+    const thick = Math.max(9, Math.min(30, gutter * 0.5));
+    const left = Math.max(thick, gutter * 0.44);
     const right = width - left;
-    const wobble = Math.min(gutter * 0.14, 10);
+    const wobble = Math.min(gutter * 0.1, 8);
+    // How far below the boundary a crossing ends. On phones a section's label starts sooner, and at
+    // the very edge the line runs in, so the crossing is over before it.
+    const below = width < 900 ? 36 : CROSS;
     const edge = (side: number): number => (side > 0 ? right : left);
 
     // Section tops, measured from the top of the wrapper. The line crosses at each one.
@@ -79,12 +83,12 @@ export function mountTrail(doc: Document): void {
       }
     };
     for (const b of bounds) {
-      if (b - CROSS <= y + 20 || b + CROSS >= height - 60) continue;
+      if (b - CROSS <= y + 20 || b + below >= height - 60) continue;
       walk(b - CROSS - 40);
       y = b - CROSS;
       pts.push([edge(side), y]);
       side = -side;
-      y = b + CROSS;
+      y = b + below;
       pts.push([edge(side), y]);
     }
     walk(height - 120);
@@ -103,16 +107,32 @@ export function mountTrail(doc: Document): void {
     path.setAttribute('d', d);
     path.setAttribute('stroke-width', thick.toFixed(1));
 
-    total = path.getTotalLength();
-    path.style.strokeDasharray = `${total} ${total}`;
-    const steps = Math.max(32, Math.ceil(height / 24));
-    ys = new Array<number>(steps + 1);
-    ls = new Array<number>(steps + 1);
-    for (let i = 0; i <= steps; i++) {
-      const l = (total * i) / steps;
-      ys[i] = path.getPointAtLength(l).y;
-      ls[i] = l;
+    // The curve is measured here rather than with getPointAtLength, which walks the whole path
+    // again for every point and froze a long page for a second. pathLength ties the two together.
+    total = 0;
+    ys = [pts[0]![1]];
+    ls = [0];
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1]!;
+      const [x1, y1] = pts[i]!;
+      const ym = (y0 + y1) / 2;
+      let px = x0;
+      let py = y0;
+      for (let n = 1; n <= PIECES; n++) {
+        const t = n / PIECES;
+        const u = 1 - t;
+        // Both control points sit at mid height, straight above and below their ends.
+        const x = (u * u * u + 3 * u * u * t) * x0 + (3 * u * t * t + t * t * t) * x1;
+        const yy = u * u * u * y0 + 3 * u * t * ym + t * t * t * y1;
+        total += Math.hypot(x - px, yy - py);
+        ys.push(yy);
+        ls.push(total);
+        px = x;
+        py = yy;
+      }
     }
+    path.setAttribute('pathLength', String(total));
+    path.style.strokeDasharray = `${total} ${total}`;
   };
 
   const lengthAt = (yy: number): number => {

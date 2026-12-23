@@ -30,7 +30,8 @@ let stop: (() => void) | null = null;
 export function mountTyped(doc: Document, core: MotionCore): void {
   stop?.();
   stop = null;
-  motion.role = 0;
+  // The first object to show. The About page names its own (motion/about.ts).
+  motion.role = Number(doc.querySelector<HTMLElement>('[data-hero]')?.dataset.role ?? 0);
   if (motion.reduced) return;
   const host = doc.querySelector<HTMLElement>('[data-typed]');
   const text = host?.querySelector<HTMLElement>('[data-typed-text]');

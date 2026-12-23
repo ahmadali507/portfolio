@@ -37,20 +37,22 @@ const projects = defineCollection({
       problem: fact(z.string().min(1)),
       outcome: fact(z.string().min(1)),
       links: z.array(link).default([]),
+      // From here to `proves`: every project fills every one of these, so every case study has the same
+      // sections (pages/work/[slug].astro). Text drafted from the screens is marked as a placeholder.
       /** One line that sells the project in plain words. Shown as the lead on its case study. */
-      hook: z.string().min(1).optional(),
+      hook: z.string().min(1),
       /** The single thing a visitor should remember. */
-      signature: z.object({ title: z.string().min(1), text: z.string().min(1) }).optional(),
+      signature: z.object({ title: z.string().min(1), text: z.string().min(1) }),
       /** Engineering strengths, each a short title and one or two plain sentences. */
-      strengths: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })).default([]),
+      strengths: z.array(z.object({ title: z.string().min(1), text: z.string().min(1) })).min(1),
       /** What a user of the product gets. */
-      features: z.array(z.string().min(1)).default([]),
+      features: z.array(z.string().min(1)).min(1),
       /** What the project shows about Ahmad, in the first person. */
-      proves: z.string().min(1).optional(),
-      /** Project imagery is a generative cover rendered in WebGL (SVG without it); a placeholder until real media exists. */
+      proves: fact(z.string().min(1)),
+      /** Set only while the screens on a page stand in for real ones. A project with no screens says so with its layout. */
       media: z.object({ placeholder: z.boolean().default(true) }).default({ placeholder: true }),
       public: z.boolean().default(false),
-      /** True when the Markdown body is dummy narrative. */
+      /** True while the Markdown body is drafted from the screens and not confirmed. */
       placeholder: z.boolean().default(false),
     })
     .strict(),

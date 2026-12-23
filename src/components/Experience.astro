@@ -3,12 +3,22 @@
 // chapters scroll past it, and the line fills slowly from the top, lighting each marker as it
 // reaches it (motion/scenes.ts). Without JavaScript or under reduced motion the line is full.
 import Todo from './Todo.astro';
+import { getCollection } from 'astro:content';
 import { EXPERIENCE } from '@/config/experience';
+import { isVisible } from '@/lib/projects';
+
+// Projects named in a chapter, kept only while each may render (CLAUDE.md content rule 5).
+const shown = new Map((await getCollection('projects')).filter(isVisible).map((p) => [p.id, p.data.title]));
+const projectsOf = (slugs: readonly string[] = []) =>
+  slugs.flatMap((id) => {
+    const title = shown.get(id);
+    return title ? [{ id, title }] : [];
+  });
 
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<section class="xp" id="experience" aria-labelledby="xp-title">
+<section class="xp" id="experience" aria-labelledby="xp-title" data-chapter="Experience">
   <div class="page xp-in">
     <header class="sec-head xp-head">
       <p class="label">Experience</p>
@@ -30,6 +40,30 @@ const pad = (n: number) => String(n).padStart(2, '0');
                 <h3>{x.org}</h3>
                 <p class="label xp-role">{x.role}</p>
                 <p class="xp-sum">{x.summary}</p>
+                {x.stats && (
+                  <dl class="xp-stats">
+                    {x.stats.map((st) => (
+                      <div>
+                        <dt class="label">{st.label}</dt>
+                        <dd>{st.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {projectsOf(x.projects).length > 0 && (
+                  <div class="xp-work">
+                    <p class="label">Projects</p>
+                    <ul role="list">
+                      {projectsOf(x.projects).map((pr) => (
+                        <li>
+                          <a href={`/work/${pr.id}/`}>
+                            {pr.title} <span aria-hidden="true">→</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </li>
           ))
@@ -144,6 +178,100 @@ const pad = (n: number) => String(n).padStart(2, '0');
     font-size: var(--text-lead);
     line-height: 1.45;
     color: var(--color-ink-muted);
+  }
+
+  /* The chapter's figures: four cells on a two by two hairline grid, the number large and never
+     broken, its name small. The display face is wide, so two columns keep the numbers whole. */
+  .xp-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 30rem;
+    margin: var(--space-4) 0 0;
+    border-top: 1px solid var(--color-rule);
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .xp-stats div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-4) var(--space-4) var(--space-4);
+    border-right: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .xp-stats dt {
+    color: var(--color-ink-muted);
+  }
+
+  .xp-stats dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 6.4vw, 2.25rem);
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+
+  .xp-item[data-on] .xp-stats div:first-child dd {
+    color: var(--color-trace);
+  }
+
+  /* Projects from the chapter: small outlined links that take the accent under the pointer. */
+  .xp-work {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  .xp-work .label {
+    color: var(--color-ink-muted);
+  }
+
+  .xp-work ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .xp-work a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 1.125rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    color: var(--color-ink);
+    text-decoration: none;
+    transition:
+      border-color 300ms var(--ease-out),
+      color 300ms var(--ease-out);
+  }
+
+  .xp-work a span {
+    color: var(--color-ink-muted);
+    transition: transform 400ms var(--ease-expo), color 300ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .xp-work a:hover {
+      border-color: var(--color-trace);
+      color: var(--color-trace-ink);
+    }
+
+    .xp-work a:hover span {
+      color: var(--color-trace);
+      transform: translateX(3px);
+    }
+  }
+
+  .xp-work a:focus-visible {
+    outline: 2px solid var(--color-trace);
+    outline-offset: 2px;
   }
 
   /* Wide screens: the heading holds its place on the left while the chapters pass on the right. */
