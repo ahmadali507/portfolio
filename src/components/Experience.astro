@@ -15,10 +15,16 @@ const projectsOf = (slugs: readonly string[] = []) =>
     return title ? [{ id, title }] : [];
   });
 
+// The About page shows what the work was; the home page keeps to the summary.
+interface Props {
+  full?: boolean;
+}
+const { full = false } = Astro.props;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<section class="xp" id="experience" aria-labelledby="xp-title" data-chapter="Experience">
+<section class:list={['xp', { full }]} id="experience" aria-labelledby="xp-title" data-chapter="Experience">
   <div class="page xp-in">
     <header class="sec-head xp-head">
       <p class="label">Experience</p>
@@ -40,6 +46,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
                 <h3>{x.org}</h3>
                 <p class="label xp-role">{x.role}</p>
                 <p class="xp-sum">{x.summary}</p>
+                {full && (
+                  <ul class="xp-did" role="list" aria-label="What I worked on">
+                    {x.work.map((w) => (
+                      <li>{w}</li>
+                    ))}
+                  </ul>
+                )}
                 {x.stats && (
                   <dl class="xp-stats">
                     {x.stats.map((st) => (
@@ -178,6 +191,38 @@ const pad = (n: number) => String(n).padStart(2, '0');
     font-size: var(--text-lead);
     line-height: 1.45;
     color: var(--color-ink-muted);
+  }
+
+  /* What the work was: one hairline row for each part of it. */
+  .xp-did {
+    max-width: 34rem;
+    margin-top: var(--space-3);
+  }
+
+  .xp-did li {
+    padding-block: var(--space-3);
+    border-top: var(--hairline);
+  }
+
+  .xp-did li:last-child {
+    border-bottom: var(--hairline);
+  }
+
+  /* With the detail in, the chapters carry themselves and need less air between them. */
+  .full .xp-list {
+    gap: clamp(3.5rem, 10svh, 7rem);
+    padding-bottom: var(--space-5);
+  }
+
+  @media (max-width: 48rem) {
+    .full .xp-in {
+      gap: var(--space-7);
+      padding-block: var(--space-8);
+    }
+
+    .full .xp-item {
+      padding-left: var(--space-6);
+    }
   }
 
   /* The chapter's figures: four cells on a two by two hairline grid, the number large and never

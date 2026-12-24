@@ -1,11 +1,10 @@
-// The About page's own behaviour, loaded only there: the roles that drive the machine beside them, the
-// release to plan, and the hour finder. Timing runs on gsap, so it shares the
-// one ticker. All three answer to the reader and keep working under reduced motion, where they
+// The About page's own behaviour, loaded only there: the roles that drive the machine beside
+// them, and the hour finder. Timing runs on gsap, so it shares the
+// one ticker. Both answer to the reader and keep working under reduced motion, where they
 // change state without travel.
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SWITCHES } from '@/config/about';
 import type { MotionCore } from './core';
 import { motion } from './state';
 
@@ -16,7 +15,7 @@ export function mountAbout(doc: Document, core: MotionCore): void {
   // The page may have changed while this file was loading.
   if (!doc.querySelector('[data-about]')) return;
   const off = new AbortController();
-  const ends = [who(doc, core, off.signal), plan(doc, off.signal), hours(doc, off.signal)];
+  const ends = [who(doc, core, off.signal), hours(doc, off.signal)];
   stop = () => {
     off.abort();
     for (const end of ends) end?.();
@@ -59,174 +58,6 @@ function who(doc: Document, core: MotionCore, signal: AbortSignal): (() => void)
   };
   core.addFrame(frame);
   return () => core.removeFrame(frame);
-}
-
-// ---------- The release plan ----------
-/** -1 undecided, 0 off, 1 on. */
-type Value = -1 | 0 | 1;
-type Step =
-  | { kind: 'guess' | 'flip'; v: number; to: 0 | 1 }
-  | { kind: 'force'; v: number; to: 0 | 1; rule: number }
-  | { kind: 'break'; rule: number }
-  | { kind: 'undo'; vs: number[] };
-
-const literal = (l: number, values: Value[]): Value => {
-  const v = values[Math.abs(l) - 1]!;
-  return v < 0 ? -1 : ((l > 0 ? v : 1 - v) as Value);
-};
-
-/** Guess a switch, follow what the rules force, and take the guess back when one breaks. */
-function solve(rules: number[][], count: number): Step[] {
-  const values = new Array<Value>(count).fill(-1);
-  const steps: Step[] = [];
-  const settle = (made: number[]): boolean => {
-    for (let again = true; again; ) {
-      again = false;
-      for (let j = 0; j < rules.length; j++) {
-        const rule = rules[j]!;
-        if (rule.some((l) => literal(l, values) === 1)) continue;
-        const free = rule.filter((l) => literal(l, values) < 0);
-        if (!free.length) {
-          steps.push({ kind: 'break', rule: j });
-          return false;
-        }
-        if (free.length > 1) continue;
-        const v = Math.abs(free[0]!) - 1;
-        const to = free[0]! > 0 ? 1 : 0;
-        values[v] = to;
-        made.push(v);
-        steps.push({ kind: 'force', v, to, rule: j });
-        again = true;
-      }
-    }
-    return true;
-  };
-  const search = (): boolean => {
-    const v = values.indexOf(-1);
-    if (v < 0) return true;
-    for (const to of [0, 1] as const) {
-      const made = [v];
-      values[v] = to;
-      steps.push({ kind: to ? 'flip' : 'guess', v, to });
-      if (settle(made) && search()) return true;
-      for (const m of made) values[m] = -1;
-      steps.push({ kind: 'undo', vs: made });
-    }
-    return false;
-  };
-  if (settle([])) search();
-  return steps;
-}
-
-function plan(doc: Document, signal: AbortSignal): (() => void) | undefined {
-  const board = doc.querySelector<HTMLElement>('[data-plan]');
-  if (!board) return;
-  const rules = JSON.parse(board.dataset.rules ?? '[]') as number[][];
-  const inputs = Array.from(board.querySelectorAll<HTMLInputElement>('[data-plan-input]'));
-  const labels = inputs.map((i) => i.closest<HTMLElement>('[data-plan-switch]')!);
-  const rows = Array.from(board.querySelectorAll<HTMLElement>('[data-plan-rule]'));
-  const wires = Array.from(board.querySelectorAll<SVGElement>('[data-plan-wire]'));
-  const say = board.querySelector<HTMLElement>('[data-plan-say]');
-  const go = board.querySelector<HTMLButtonElement>('[data-plan-go]');
-  const again = board.querySelector<HTMLButtonElement>('[data-plan-reset]');
-  if (!say || !go || !again) return;
-  const hint = say.textContent ?? '';
-  const values = inputs.map((i) => (i.checked ? 1 : 0) as Value);
-  rows.forEach((r, j) => r.style.setProperty('--j', String(j)));
-  let run: gsap.core.Tween | null = null;
-
-  /** Shows the switches, the wires, and the rules as they stand. Returns how many rules hold. */
-  const paint = (): number => {
-    let held = 0;
-    let w = 0;
-    inputs.forEach((input, i) => {
-      input.checked = values[i] === 1;
-      labels[i]!.toggleAttribute('data-open', values[i]! < 0);
-    });
-    rules.forEach((rule, j) => {
-      let holds = false;
-      for (const l of rule) {
-        const yes = literal(l, values) === 1;
-        wires[w++]?.toggleAttribute('data-true', yes);
-        holds ||= yes;
-      }
-      if (holds) held++;
-      rows[j]!.toggleAttribute('data-true', holds);
-      rows[j]!.removeAttribute('data-broken');
-    });
-    board.toggleAttribute('data-solved', held === rules.length && !values.includes(-1));
-    return held;
-  };
-  const halt = (): void => {
-    run?.kill();
-    run = null;
-    for (let i = 0; i < values.length; i++) if (values[i]! < 0) values[i] = 0;
-  };
-
-  inputs.forEach((input, i) => {
-    input.addEventListener(
-      'change',
-      () => {
-        halt();
-        values[i] = input.checked ? 1 : 0;
-        const held = paint();
-        say.textContent = held === rules.length ? 'All seven rules hold. That is the only setting that works.' : `${held} of ${rules.length} rules hold.`;
-      },
-      { signal },
-    );
-  });
-  again.addEventListener(
-    'click',
-    () => {
-      halt();
-      values.fill(0);
-      paint();
-      say.textContent = hint;
-    },
-    { signal },
-  );
-  go.addEventListener(
-    'click',
-    () => {
-      halt();
-      const steps = solve(rules, inputs.length);
-      const guesses = steps.filter((s) => s.kind === 'guess').length;
-      values.fill(-1);
-      paint();
-      say.textContent = 'Nothing is decided yet.';
-      let k = 0;
-      const state = (v: number, to: number): string => `${SWITCHES[v]}: ${to ? 'on' : 'off'}.`;
-      const next = (): void => {
-        const s = steps[k++];
-        if (!s) {
-          say.textContent = `All seven rules hold, after ${guesses === 1 ? 'one guess' : `${guesses} guesses`}. There are 32 settings, and this is the only one that works.`;
-          return;
-        }
-        let wait = 0.72;
-        if (s.kind === 'break') {
-          rows[s.rule]!.dataset.broken = '';
-          say.textContent = `Rule ${s.rule + 1} breaks, so the guess was wrong.`;
-          wait = 1.5;
-        } else if (s.kind === 'undo') {
-          for (const v of s.vs) values[v] = -1;
-          paint();
-          wait = 0.35;
-        } else {
-          values[s.v] = s.to;
-          paint();
-          say.textContent =
-            s.kind === 'force' ? `Rule ${s.rule + 1} forces it. ${state(s.v, s.to)}` : `${s.kind === 'guess' ? 'A guess.' : 'The other way, then.'} ${state(s.v, s.to)}`;
-          if (s.kind !== 'force') wait = 1.05;
-        }
-        run = gsap.delayedCall(wait, next);
-      };
-      run = gsap.delayedCall(0.6, next);
-    },
-    { signal },
-  );
-  // A switch may have been flipped before this file arrived.
-  if (values.includes(1)) paint();
-  return () => run?.kill();
 }
 
 // ---------- The hour finder ----------

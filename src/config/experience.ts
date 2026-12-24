@@ -1,4 +1,4 @@
-// The experience line on the home page, oldest first. Facts come from docs/CONTENT.md (rows
+// The experience line on the home page and, with more detail, on the About page, oldest first. Facts come from docs/CONTENT.md (rows
 // "Experience"), which records their source: Ahmad's CV, his brief of 2026-11-23, and his Upwork
 // profile export of 2026-11-27. A period with
 // a `flag` shows a visible marker and fails prelaunch until the date is confirmed.
@@ -12,6 +12,8 @@ export interface Stint {
   summary: string;
   /** Figures shown under the summary, exactly as the source states them. */
   stats?: readonly { value: string; label: string }[];
+  /** What the work was, in the terms of docs/CONTENT.md. Shown on the About page only. */
+  work: readonly string[];
   /** Project slugs shown as links. Each renders only while the project itself may render. */
   projects?: readonly string[];
 }
@@ -30,6 +32,7 @@ export const EXPERIENCE: readonly Stint[] = [
       { value: '18', label: 'Jobs' },
       { value: '816', label: 'Hours' },
     ],
+    work: ['RAG chatbots, AI agents, and document question answering', 'First versions of products in MERN, Next.js, and React Native', 'Ingestion pipelines, n8n automation, and Docker deployments'],
     // Both are in the portfolio on the profile.
     projects: ['prepify', 'shocodoc'],
   },
@@ -39,6 +42,7 @@ export const EXPERIENCE: readonly Stint[] = [
     org: 'Doerz',
     role: 'AI and full-stack engineer',
     summary: 'Fourteen months inside a product team, building AI services real users depend on.',
+    work: ['FastAPI and Python services', 'Document ingestion and retrieval, on the OpenAI and Claude APIs with LangChain', 'AWS EC2 with Docker, and production logging', 'GraphQL and React Native features'],
   },
   {
     id: 'onepercent',
@@ -47,5 +51,6 @@ export const EXPERIENCE: readonly Stint[] = [
     org: 'OnePercent',
     role: 'Co-founder',
     summary: 'The freelance practice, turned into an agency. Clients in the US, the UK, and the Middle East.',
+    work: ['A multi-tenant knowledge base on Next.js and PostgreSQL, with pgvector and hybrid search', 'Multi-tenant dashboards with live streaming', 'Access security on Google Cloud'],
   },
 ];

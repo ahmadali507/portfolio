@@ -25,7 +25,7 @@ export const WHO = [
     object: 1,
     text: [
       'I am finishing a BS in Software Engineering at NUST in Islamabad, class of 2027.',
-      'My next step is deep learning engineering. There is more on that further down this page.',
+      'My next step is deep learning engineering.',
     ],
     verify: '',
   },
@@ -48,23 +48,6 @@ export const LAYERS = [
   { area: 'Mobile', line: 'The same product, in a pocket.', tools: ['React Native'] },
   { area: 'One product', line: 'A request goes down through all five layers and comes back with an answer.', tools: [] },
 ] as const;
-
-/**
- * The rules for a release. Each rule is a list of
- * switches, numbered from 1, where a minus sign means "off". At least one of them must be as asked.
- * Exactly one of the 32 settings satisfies all seven.
- */
-export const SWITCHES = ['Ship today', 'Write tests', 'Get a review', 'Hide it behind a flag', 'Keep a rollback'] as const;
-
-export const RULES: ReadonlyArray<{ text: string; needs: readonly number[] }> = [
-  { text: 'Ship it today, or hide it behind a flag.', needs: [1, 4] },
-  { text: 'Nothing ships without tests.', needs: [-1, 2] },
-  { text: 'Tests get a review too.', needs: [-2, 3] },
-  { text: 'What is reviewed needs no flag.', needs: [-3, -4] },
-  { text: 'Nothing ships without a rollback.', needs: [-1, 5] },
-  { text: 'A flag is a rollback. Pick one.', needs: [-4, -5] },
-  { text: 'Have tests, or have a rollback.', needs: [2, 5] },
-];
 
 /** Clocks for the hour finder. The first is home; the others stand in for the regions of the clients. */
 export const CLOCKS = [

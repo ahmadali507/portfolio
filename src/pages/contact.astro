@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import ContactForm from '@/components/ContactForm.astro';
 import Todo from '@/components/Todo.astro';
 import { CONTACT } from '@/config/site';
 
@@ -24,7 +25,11 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
       </div>
     </header>
 
-    <ul role="list" class="handles ground">
+    <div class="ways">
+    <section aria-label="Write to me">
+      <ContactForm />
+    </section>
+    <ul role="list" class="handles ground" aria-label="Other ways to reach me">
       {CONTACT.map((c) => (
         <li>
           <span class="label">{c.label}</span>
@@ -38,6 +43,7 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
         </li>
       ))}
     </ul>
+    </div>
   </article>
 </Base>
 
@@ -61,10 +67,22 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
     margin-block: var(--space-4) var(--space-5);
   }
 
+  .ways {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-5) var(--space-9);
+  }
+
   .handles {
+    align-self: start;
     border-top: var(--rule-strong);
-    margin-bottom: var(--space-9);
-    max-width: 52rem;
+  }
+
+  @media (min-width: 62rem) {
+    .ways {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    }
   }
 
   li {
@@ -79,7 +97,7 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
   li a {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: var(--text-h3);
+    font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
     line-height: 1.15;
     display: inline-block;
     padding-block: 0.55rem;

@@ -4,6 +4,7 @@ import WorkGallery from '@/components/WorkGallery.astro';
 import Experience from '@/components/Experience.astro';
 import Skills from '@/components/Skills.astro';
 import Testimonials from '@/components/Testimonials.astro';
+import ContactForm from '@/components/ContactForm.astro';
 import CapabilityArt from '@/components/CapabilityArt.astro';
 import { FIRST_NAME, FULL_NAME, PERSON, ROLES, SURNAME } from '@/config/site';
 import { visibleProjects } from '@/lib/projects';
@@ -128,14 +129,18 @@ const firstRole = ROLES[0];
   <!-- 7. Reviews: a centred carousel of client quotes. -->
   <Testimonials />
 
-  <!-- 8. The closing call to action. -->
-  <section class="cta" aria-labelledby="cta-title" data-chapter="Start a project">
+  <!-- 8. The close: a form, so a visitor can write without leaving the page. -->
+  <section class="cta" id="write" aria-labelledby="cta-title" data-chapter="Start a project">
     <div class="page cta-in">
-      <h2 class="sec-title cta-title" id="cta-title" data-slide><span class="dim">Start a</span><span>project</span></h2>
-      <div class="actions" data-rise>
-        <a class="pill accent" href="/estimate/" data-magnetic="0.15">Get an estimate</a>
-        <a class="under" href="/contact/">Or write to me</a>
+      <div class="cta-copy">
+        <h2 class="sec-title cta-title" id="cta-title" data-slide><span class="dim">Start a</span><span>project</span></h2>
+        <p class="lead">Say what the system should do, who will use it, and when it needs to ship.</p>
+        <div class="actions">
+          <a class="under" href="/estimate/">Get an estimate first</a>
+          <a class="under" href="/contact/">Other contacts</a>
+        </div>
       </div>
+      <ContactForm />
     </div>
   </section>
   </div>
@@ -289,14 +294,6 @@ const firstRole = ROLES[0];
   .pill:hover {
     background: var(--color-trace);
     color: var(--color-bg);
-  }
-
-  .pill.accent {
-    background: var(--color-trace);
-  }
-
-  .pill.accent:hover {
-    background: var(--color-ink);
   }
 
   .under {
@@ -671,12 +668,30 @@ const firstRole = ROLES[0];
 
   .cta-in {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
-    justify-items: start;
     padding-block: var(--space-9);
   }
 
+  .cta-copy {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+    justify-items: start;
+  }
+
   .cta-title {
-    font-size: clamp(2.5rem, 9.6vw, 8.5rem);
+    font-size: clamp(2.5rem, 11vw, 5.5rem);
+  }
+
+  @media (min-width: 62rem) {
+    .cta-in {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+      column-gap: var(--space-8);
+    }
+
+    .cta-title {
+      font-size: clamp(2.25rem, 4.4vw, 4.25rem);
+    }
   }
 </style>

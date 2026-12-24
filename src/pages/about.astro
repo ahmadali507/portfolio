@@ -1,11 +1,10 @@
 ---
-// About: who he is, what he builds, where he is heading, and how to work with him. Four of the five
-// parts can be handled: the roles open, the product is assembled by scrolling, the release can be planned,
-// and the clocks can be dragged. Every word is in the page without JavaScript.
+// About: who he is, what he builds, where he has worked, and how to work with him. The roles open, the
+// product is assembled by scrolling, the line fills down the experience, and the clocks can be dragged. Every word is in the page without JavaScript.
 import Base from '@/layouts/Base.astro';
 import Hours from '@/components/Hours.astro';
 import Product from '@/components/Product.astro';
-import Release from '@/components/Release.astro';
+import Experience from '@/components/Experience.astro';
 import SplitWords from '@/components/SplitWords.astro';
 import Todo from '@/components/Todo.astro';
 import Who from '@/components/Who.astro';
@@ -32,7 +31,7 @@ const facts = [
     </section>
 
     <Product />
-    <Release />
+    <Experience full />
     <Hours />
 
     <section class="facts" aria-labelledby="facts-title" data-chapter="The facts">
@@ -52,7 +51,7 @@ const facts = [
         </dl>
         <div class="next" data-rise>
           <a class="pill" href="/work/" data-magnetic="0.15">See the work</a>
-          <a class="under" href="/#experience">The path so far</a>
+          <a class="under" href="/estimate/">Get an estimate</a>
           <a class="under" href="/contact/">Write to me</a>
         </div>
       </div>

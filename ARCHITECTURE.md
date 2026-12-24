@@ -5,6 +5,7 @@ Technical contract for the site. Every decision here has a reason and a cost. Ch
 ## 0. Shape of the system
 
 - Astro 7, `output: 'static'`. Every route is a real HTML document with all content in it.
+- One serverless function, `api/contact.js`, emails the contact form through Resend. Vercel runs it beside the static files; it stores nothing and needs `RESEND_API_KEY` in the Vercel project. When it cannot send, the form hands the message to the visitor's email app.
 - No UI framework integration. The 3D engine is plain TypeScript classes in `src/engine/` on vanilla Three.js.
 - Projects come from the `projects` content collection (`src/content.config.ts`, Zod schema). Only entries with `public: true` that are approved in `docs/CONTENT.md` are rendered.
 
