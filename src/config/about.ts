@@ -25,7 +25,7 @@ export const WHO = [
     object: 1,
     text: [
       'I am finishing a BS in Software Engineering at NUST in Islamabad, class of 2027.',
-      'My next step is deep learning engineering, and the groundwork for it is further down this page.',
+      'My next step is deep learning engineering. There is more on that further down this page.',
     ],
     verify: '',
   },
@@ -50,7 +50,7 @@ export const LAYERS = [
 ] as const;
 
 /**
- * A small satisfiability problem, written as rules for a release. Each rule is a clause: a list of
+ * The rules for a release. Each rule is a list of
  * switches, numbered from 1, where a minus sign means "off". At least one of them must be as asked.
  * Exactly one of the 32 settings satisfies all seven.
  */

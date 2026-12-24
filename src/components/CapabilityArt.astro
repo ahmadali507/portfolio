@@ -5,6 +5,9 @@
 // causes the next: a click approves an order and the change lands in the database, an edit
 // reaches two phones at once, a server fails and comes back.
 //
+// Each picture has two arrangements of the same parts: a wide one, and a phone one (`tall`) that keeps
+// the core of the story at a readable size and fits inside a narrow card. CSS shows one of them.
+//
 // Every animated part starts and ends its loop in the state it is drawn in, so the picture is
 // complete with no motion at all, and starting or stopping it never jumps. motion/scenes.ts marks
 // the card that is in front; only that one plays. `at` is always seconds into the loop.
@@ -71,6 +74,48 @@ const WIRES: Record<Props['kind'], Array<[string, ...number[]]>> = {
   ],
 };
 
+// The phone arrangement: its canvas and its own wires. The parts are moved in the drawing below.
+const TALL: Record<Props['kind'], { box: string; wires: Array<[string, ...number[]]> }> = {
+  saas: { box: '0 0 340 314', wires: [['M271 148 V 160', 1.9]] },
+  mobile: { box: '0 0 340 324', wires: [['M98 52 V 20 Q 98 6, 112 6 H 257 Q 271 6, 271 20', 1, 4.1, 5.1]] },
+  ai: {
+    box: '0 0 356 318',
+    wires: [
+      ['M148 25 H 176', 0.7],
+      ['M98 146 H 110', 0.1],
+      ['M150 146 H 176', 0.3],
+      ['M196 222 V 229 Q 196 236, 189 236 H 55 Q 48 236, 48 243 V 250', 2.6],
+      ['M96 283 H 124', 4.4],
+      ['M168 283 H 196', 5.4],
+    ],
+  },
+  cloud: {
+    box: '0 0 364 330',
+    wires: [
+      ['M78 165 C 90 165, 80 49, 92 49', 0.2, 1, 1.5, 1.9, 2.3, 2.8, 3.4, 4.2, 5.6, 7],
+      ['M78 165 H 92', 0.6, 2, 3.8, 6.4],
+      ['M248 49 H 266', 0.9, 1.8, 2.7, 3.3, 4, 5.2, 6.6],
+      ['M170 240 V 206', 4.3],
+      ['M248 165 H 260', 1.2, 2.8, 4.6, 7.2],
+      ['M312 208 V 232', 1.8, 3.4, 7.8],
+      ['M170 90 V 124'],
+    ],
+  },
+  automation: {
+    box: '0 0 340 290',
+    wires: [
+      ['M104 104 H 118', 0.3, 4.8],
+      ['M222 104 H 256', 1.1, 5.5],
+      ['M286 74 V 52', 1.9],
+      ['M228 26 H 202', 3.7],
+      ['M286 134 V 166', 6.3],
+      ['M330 166 V 52', 8.7],
+      ['M228 192 H 112'],
+      ['M52 52 V 78', 4.4],
+    ],
+  },
+};
+
 const CODE = [
   [0, 34, 60],
   [12, 48, 26, 40],
@@ -92,9 +137,10 @@ const NEAR = [
 ---
 
 <div class:list={['art', kind]} aria-hidden="true">
-  <svg viewBox="0 0 680 330" preserveAspectRatio="xMaxYMid meet">
+  {[false, true].map((tall) => (
+  <svg class={tall ? 'tall' : 'wide'} viewBox={tall ? TALL[kind].box : '0 0 680 330'} preserveAspectRatio={tall ? 'xMidYMid meet' : 'xMaxYMid meet'}>
     {
-      WIRES[kind].map(([d, ...times]) => (
+      (tall ? TALL[kind].wires : WIRES[kind]).map(([d, ...times]) => (
         <>
           <path class="wire" d={d} />
           {times.map((t) => <path class="flow" pathLength="100" d={d} style={at(t)} />)}
@@ -106,12 +152,17 @@ const NEAR = [
     {
       kind === 'saas' && (
         <g>
-          <rect class="p" x="0" y="4" width="424" height="322" rx="14" />
-          <path class="hair" d="M0 38 H 424 M66 38 V 326" />
-          {[18, 32, 46].map((x) => <circle class="d" cx={x} cy="21" r="4" />)}
-          <rect class="r" x="132" y="12" width="150" height="18" rx="9" />
-          {[368, 384, 400].map((x, i) => <circle class={i === 2 ? 'a ring' : 'd ring'} cx={x} cy="21" r="9" />)}
-          {[0, 1, 2, 3, 4].map((i) => <rect class={i === 1 ? 'a' : 'd'} x="14" y={58 + i * 26} width={[38, 38, 30, 34, 26][i]} height="9" rx="4.5" />)}
+          <g transform={tall ? 'translate(-76 -46)' : undefined}>
+          {!tall && (
+            <g>
+              <rect class="p" x="0" y="4" width="424" height="322" rx="14" />
+              <path class="hair" d="M0 38 H 424 M66 38 V 326" />
+              {[18, 32, 46].map((x) => <circle class="d" cx={x} cy="21" r="4" />)}
+              <rect class="r" x="132" y="12" width="150" height="18" rx="9" />
+              {[368, 384, 400].map((x, i) => <circle class={i === 2 ? 'a ring' : 'd ring'} cx={x} cy="21" r="9" />)}
+              {[0, 1, 2, 3, 4].map((i) => <rect class={i === 1 ? 'a' : 'd'} x="14" y={58 + i * 26} width={[38, 38, 30, 34, 26][i]} height="9" rx="4.5" />)}
+            </g>
+          )}
 
           <rect class="r" x="82" y="52" width="186" height="142" rx="10" />
           <text class="u" x="96" y="74">Orders by week</text>
@@ -136,8 +187,8 @@ const NEAR = [
             <text class="x" x="345" y="172">Approve</text>
           </g>
 
-          <rect class="r" x="82" y="206" width="328" height="108" rx="10" />
-          {['Owner', 'Buyer', 'Vendor'].map((role, i) => (
+          {!tall && <rect class="r" x="82" y="206" width="328" height="108" rx="10" />}
+          {!tall && ['Owner', 'Buyer', 'Vendor'].map((role, i) => (
             <>
               <circle class="d" cx="104" cy={228 + i * 32} r="9" />
               <rect class="k" x="122" y={219 + i * 32} width={[92, 74, 84][i]} height="7" rx="3.5" />
@@ -146,32 +197,37 @@ const NEAR = [
               <text class={i === 0 ? 'h mid' : 'u mid'} x="361" y={232 + i * 32}>{role}</text>
             </>
           ))}
-          <g class="cursor">
-            <path d="M286 284 l0 20 l5 -4.6 l3.6 7.8 l4 -1.9 l-3.6 -7.6 l7 -0.8 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round" />
+          {!tall && (
+            <g class="cursor">
+              <path d="M286 284 l0 20 l5 -4.6 l3.6 7.8 l4 -1.9 l-3.6 -7.6 l7 -0.8 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round" />
+            </g>
+          )}
           </g>
 
           {/* Two tables behind it. Each row belongs to one organisation, and only that one can read it. */}
           {[
             { y: 4, name: 'orders', rows: [['101', 'org_4', 'approved'], ['102', 'org_4', 'review'], ['103', 'org_7', 'draft']], t: 2.6 },
             { y: 174, name: 'payments', rows: [['88', 'org_4', 'paid'], ['89', 'org_7', 'paid']], t: 3.8 },
-          ].map((tb, n) => (
-            <g transform={`translate(462 ${tb.y})`}>
-              <rect class="p" width="218" height="152" rx="12" />
-              <path class="hair" d="M0 36 H 218" />
+          ].slice(0, tall ? 1 : 2).map((tb, n) => (
+            <g transform={tall ? 'translate(6 160)' : `translate(462 ${tb.y})`}>
+              <rect class="p" width={tall ? 328 : 218} height="152" rx="12" />
+              <path class="hair" d={`M0 36 H ${tall ? 328 : 218}`} />
               <text class="c ink" x="14" y="23">{tb.name}</text>
-              <rect class="chip hot" x="164" y="9" width="42" height="19" rx="9.5" />
-              <rect class="a m" x="164" y="9" width="42" height="19" rx="9.5" style={at(tb.t - 0.15)} />
-              <text class="h mid" x="185" y="22.5">RLS</text>
-              <text class="x m" x="185" y="22.5" style={at(tb.t - 0.15)}>RLS</text>
-              <rect class={n ? 'wash l' : 'wash m'} x="7" y={n ? 110 : 77} width="204" height="28" rx="7" style={at(tb.t)} />
+              <g transform={tall ? 'translate(110 0)' : undefined}>
+                <rect class="chip hot" x="164" y="9" width="42" height="19" rx="9.5" />
+                <rect class="a m" x="164" y="9" width="42" height="19" rx="9.5" style={at(tb.t - 0.15)} />
+                <text class="h mid" x="185" y="22.5">RLS</text>
+                <text class="x m" x="185" y="22.5" style={at(tb.t - 0.15)}>RLS</text>
+              </g>
+              <rect class={n ? 'wash l' : 'wash m'} x="7" y={n ? 110 : 77} width={tall ? 314 : 204} height="28" rx="7" style={at(tb.t)} />
               {tb.rows.map((r, i) => (
                 <>
                   <text class="c" x="16" y={63 + i * 33}>{r[0]}</text>
-                  <text class="c" x="62" y={63 + i * 33}>{r[1]}</text>
-                  <text class={n === 0 && i === 1 ? 'c off' : 'c'} x="128" y={63 + i * 33} style={at(tb.t)}>{r[2]}</text>
+                  <text class="c" x={tall ? 104 : 62} y={63 + i * 33}>{r[1]}</text>
+                  <text class={n === 0 && i === 1 ? 'c off' : 'c'} x={tall ? 224 : 128} y={63 + i * 33} style={at(tb.t)}>{r[2]}</text>
                 </>
               ))}
-              {n === 0 && <text class="c hot l" x="128" y="96" style={at(tb.t + 0.1)}>approved</text>}
+              {n === 0 && <text class="c hot l" x={tall ? 224 : 128} y="96" style={at(tb.t + 0.1)}>approved</text>}
               {n === 1 && (
                 <g class="l" style={at(tb.t + 0.1)}>
                   <text class="c hot" x="16" y="129">90</text>
@@ -189,10 +245,11 @@ const NEAR = [
     {
       kind === 'mobile' && (
         <g>
-          <rect class="p" x="0" y="44" width="196" height="238" rx="14" />
-          <path class="hair" d="M0 78 H 196" />
+          <g transform={tall ? 'translate(0 8)' : undefined}>
+          <rect class="p" x="0" y="44" width={tall ? 190 : 196} height="238" rx="14" />
+          <path class="hair" d={`M0 78 H ${tall ? 190 : 196}`} />
           <text class="c ink" x="16" y="66">button.tsx</text>
-          <rect class="wash m" x="8" y="172" width="180" height="22" rx="6" style={at(0.4)} />
+          <rect class="wash m" x="8" y="172" width={tall ? 174 : 180} height="22" rx="6" style={at(0.4)} />
           {CODE.map(([ind = 0, ...w], l) => {
             let x = 18 + ind;
             return w.map((len, i) => {
@@ -208,9 +265,10 @@ const NEAR = [
             });
           })}
           <text class="u" x="18" y="262">One codebase</text>
+          </g>
 
-          {['iOS', 'Android'].map((name, n) => (
-            <g transform={`translate(${240 + n * 158} 22)`}>
+          {(tall ? ['iOS and Android'] : ['iOS', 'Android']).map((name, n) => (
+            <g transform={tall ? 'translate(201 20)' : `translate(${240 + n * 158} 22)`}>
               <rect class="shell" width="138" height="300" rx={n ? 20 : 28} />
               <rect class="glass" x="6" y="6" width="126" height="288" rx={n ? 15 : 22} />
               {n ? <circle class="d" cx="69" cy="19" r="4.5" /> : <rect class="d" x="50" y="13" width="38" height="11" rx="5.5" />}
@@ -236,6 +294,8 @@ const NEAR = [
             </g>
           ))}
 
+          {!tall && (
+          <g>
           <rect class="p" x="560" y="62" width="120" height="84" rx="12" />
           <rect class="hotline s" x="560" y="62" width="120" height="84" rx="12" style={at(7)} />
           <text class="t big" x="576" y="90">API</text>
@@ -252,6 +312,8 @@ const NEAR = [
               <rect class="a m" x={576 + k * 31} y="220" width="24" height="24" rx="6" style={at(4.5 + k * 0.45)} />
             </>
           ))}
+          </g>
+          )}
         </g>
       )
     }
@@ -260,6 +322,7 @@ const NEAR = [
     {
       kind === 'ai' && (
         <g>
+          <g transform={tall ? 'translate(0 -14)' : undefined}>
           <rect class="r" x="0" y="14" width="148" height="50" rx="14" />
           <text class="u" x="14" y="35">Question</text>
           <rect class="k type" x="14" y="45" width="112" height="7" rx="3.5" style={at(0)} />
@@ -286,13 +349,16 @@ const NEAR = [
           ))}
           <circle class="hotline fill" cx="272" cy="146" r="7" />
           <circle class="ping" cx="272" cy="146" r="8" style={at(1.3)} />
+          </g>
 
+          <g transform={tall ? 'translate(-388 158)' : undefined}>
           <rect class="r" x="388" y="92" width="96" height="66" rx="13" />
           <rect class="hotline" x="388" y="92" width="96" height="66" rx="13" />
           <rect class="wash m" x="388" y="92" width="96" height="66" rx="13" style={at(3)} />
           <text class="t big mid" x="436" y="122">LLM</text>
           <text class="u mid" x="436" y="142">routed per task</text>
-          {[
+          </g>
+          {!tall && [
             ['Planner', 22, 3.3],
             ['Critic', 196, 4.4],
           ].map(([t, y, s]) => (
@@ -303,11 +369,30 @@ const NEAR = [
             </>
           ))}
 
+          <g transform={tall ? 'translate(-384 157)' : undefined}>
           <path class="p" d="M508 104 L 530 97 L 552 104 V 126 C 552 142, 541 150, 530 155 C 519 150, 508 142, 508 126 Z" />
           <path class="wash m" d="M508 104 L 530 97 L 552 104 V 126 C 552 142, 541 150, 530 155 C 519 150, 508 142, 508 126 Z" style={at(5.3)} />
           <path class="on tick" d="M520 125 l7 7 l14 -14" />
-          <text class="u mid" x="530" y="176">Guardrail</text>
+          {!tall && <text class="u mid" x="530" y="176">Guardrail</text>}
+          </g>
 
+          {tall && (
+            <g transform="translate(196 250)">
+              <rect class="r" width="160" height="66" rx="12" />
+              <text class="t" x="14" y="23">Answer</text>
+              {[56, 46, 60].map((w, k) => <rect class={k ? 'm0 type' : 'k type'} x="14" y={33 + k * 9} width={w} height="5" rx="2.5" style={at(5.6 + k * 0.14)} />)}
+              {[1, 2].map((n, k) => (
+                <g>
+                  <rect class="chip" x={92 + k * 28} y="33" width="22" height="19" rx="6" />
+                  <rect class="a m" x={92 + k * 28} y="33" width="22" height="19" rx="6" style={at(6.8 + k * 0.15)} />
+                  <text class="v mid" x={103 + k * 28} y="46.5">{n}</text>
+                  <text class="x m" x={103 + k * 28} y="46.5" style={at(6.8 + k * 0.15)}>{n}</text>
+                </g>
+              ))}
+            </g>
+          )}
+          {!tall && (
+          <g>
           <rect class="r" x="572" y="14" width="108" height="222" rx="12" />
           <text class="u" x="586" y="38">Answer</text>
           {[78, 66, 80, 60, 74, 40].map((w, k) => <rect class={k ? 'm0 type' : 'k type'} x="586" y={54 + k * 17} width={w} height="7" rx="3.5" style={at(5.2 + k * 0.14)} />)}
@@ -332,6 +417,8 @@ const NEAR = [
             </>
           ))}
           <text class="u" x="540" y="296">run on every change</text>
+          </g>
+          )}
         </g>
       )
     }
@@ -347,7 +434,7 @@ const NEAR = [
             ['worker', 3],
             ['scheduler', 1],
           ].map(([name, n], i) => (
-            <g transform={`translate(118 ${8 + i * 116})`}>
+            <g transform={`translate(${tall ? 92 : 118} ${8 + i * 116})`}>
               <rect class="p" width="156" height="82" rx="12" />
               <text class="t" x="14" y="25">{name}</text>
               {[0, 1, 2, 3, 4].map((k) => {
@@ -376,6 +463,7 @@ const NEAR = [
               )}
             </g>
           ))}
+          <g transform={tall ? 'translate(-52 0)' : undefined}>
           <rect class="p" x="312" y="122" width="104" height="86" rx="12" />
           {[0, 1, 2, 3, 4].map((k) => (
             <>
@@ -383,18 +471,21 @@ const NEAR = [
               {[1.4, 3, 5.3, 7.4].map((t) => <rect class="a s" x={327 + k * 16} y="142" width="10" height="46" rx="4" style={at(t + k * 0.1)} />)}
             </>
           ))}
-          <text class="u mid" x="364" y="229">Queue, retries</text>
+          {tall ? <text class="u mid" x="364" y="202">Queue</text> : <text class="u mid" x="364" y="229">Queue, retries</text>}
+          </g>
           {[
             [16, 'Postgres', 1.5],
             [228, 'Warehouse', 2.6],
           ].map(([y, t, s]) => (
-            <g transform={`translate(456 ${y})`}>
+            <g transform={`translate(${tall ? 266 : 456} ${tall && y === 228 ? 232 : y})`}>
               <path class="p" d="M0 10 V 64 C 0 78, 92 78, 92 64 V 10" />
               <ellipse class="r" cx="46" cy="10" rx="46" ry="10" />
               <ellipse class="hotline s" cx="46" cy="10" rx="46" ry="10" style={at(Number(s))} />
               <text class="v mid" x="46" y="48">{t}</text>
             </g>
           ))}
+          {!tall && (
+          <g>
           <rect class="p" x="578" y="8" width="102" height="150" rx="12" />
           <text class="u" x="592" y="32">Latency</text>
           <circle class="a m" cx="662" cy="28" r="5" style={at(1.9)} />
@@ -411,6 +502,8 @@ const NEAR = [
             </>
           ))}
           <text class="u" x="592" y="304">rolls out</text>
+          </g>
+          )}
         </g>
       )
     }
@@ -420,7 +513,14 @@ const NEAR = [
       kind === 'automation' && (
         <g>
           {(
-            [
+            (tall ? [
+              [0, 0, 104, 'Schedule', 'every morning', 4.2],
+              [0, 78, 104, 'Webhook', 'payment event', 0, 4.6],
+              [118, 78, 104, 'Validate', 'schema, sender', 0.8, 5.2],
+              [228, 0, 112, 'Create invoice', 'billing', 2.5, 9.2],
+              [228, 166, 112, 'Retry', '', 6.8],
+              [0, 166, 112, 'Alert owner', 'on final failure'],
+            ] : [
               [0, 30, 104, 'Schedule', 'every morning', 4.2],
               [0, 122, 104, 'Webhook', 'payment event', 0, 4.6],
               [126, 122, 104, 'Validate', 'schema, sender', 0.8, 5.2],
@@ -428,7 +528,7 @@ const NEAR = [
               [472, 44, 112, 'Notify team', 'message, email', 3.4],
               [338, 200, 112, 'Retry', '', 6.8],
               [472, 200, 112, 'Alert owner', 'on final failure'],
-            ] as Array<[number, number, number, string, string, ...number[]]>
+            ]) as Array<[number, number, number, string, string, ...number[]]>
           ).map(([x, y, w, t, s, ...times]) => (
             <g transform={`translate(${x} ${y})`}>
               <rect class="p" width={w} height="52" rx="11" />
@@ -444,19 +544,24 @@ const NEAR = [
                 ))}
             </g>
           ))}
+          <g transform={tall ? 'translate(2 -44)' : undefined}>
           <path class="r" d="M284 118 L 314 148 L 284 178 L 254 148 Z" />
           <path class="hotline" d="M284 118 L 314 148 L 284 178 L 254 148 Z" />
           {[1.6, 6].map((t) => <path class="wash s" d="M284 118 L 314 148 L 284 178 L 254 148 Z" style={at(t)} />)}
           <text class="v mid" x="284" y="152">paid?</text>
-          <text class="h" x="300" y="106">yes</text>
-          <text class="u" x="300" y="200">no</text>
+          <text class="h" x={tall ? 292 : 300} y={tall ? 111 : 106}>yes</text>
+          <text class="u" x={tall ? 292 : 300} y={tall ? 198 : 200}>no</text>
+          </g>
+          <g transform={tall ? 'translate(-478 -118)' : undefined}>
           <rect class="r" x="608" y="118" width="72" height="60" rx="13" />
           <rect class="hotline" x="608" y="118" width="72" height="60" rx="13" />
           <rect class="wash m" x="608" y="118" width="72" height="60" rx="13" style={at(4.3)} />
           <text class="t big mid" x="644" y="145">CRM</text>
           <text class="u mid" x="644" y="163">synced</text>
+          </g>
 
-          <rect class="p" x="126" y="282" width="458" height="42" rx="11" />
+          <g transform={tall ? 'translate(-126 -36)' : undefined}>
+          <rect class="p" x="126" y="282" width={tall ? 340 : 458} height="42" rx="11" />
           {[0, 1, 2, 3, 4, 5, 6].map((k) => (
             <>
               <rect class={k > 4 ? 'slot' : 'wash still'} x={140 + k * 33} y="293" width="26" height="20" rx="5" />
@@ -472,11 +577,13 @@ const NEAR = [
             <rect class="wash still" x="338" y="293" width="26" height="20" rx="5" />
             <path class="on tick" d="M345.5 303.5 l3.5 3.5 l7.5 -7.5" />
           </g>
-          <text class="u" x="384" y="307">One failed, retried, recovered</text>
+          <text class="u" x="384" y="307">{tall ? '1 recovered' : 'One failed, retried, recovered'}</text>
+          </g>
         </g>
       )
     }
   </svg>
+  ))}
 </div>
 
 <style>
@@ -513,6 +620,10 @@ const NEAR = [
     width: 100%;
     height: 100%;
     will-change: transform;
+  }
+
+  .art .tall {
+    display: none;
   }
 
   .p,
@@ -966,16 +1077,30 @@ const NEAR = [
     }
   }
 
-  /* On a narrow card the picture keeps a readable size, starts under the chips, and runs off the
-     right edge. Every picture is laid out from left to right, so its beginning is what shows. */
+  /* On a narrow card the picture is a row of its own between the chips and the title, as wide as
+     the words around it, so nothing ever crosses the edge of the card. */
   @media (max-width: 62rem) {
     .art {
-      left: clamp(1.5rem, 4vw, 3.25rem);
-      right: auto;
-      top: 7.5rem;
-      bottom: auto;
-      width: max(34rem, 100% - 2 * clamp(1.5rem, 4vw, 3.25rem));
-      aspect-ratio: 680 / 330;
+      position: relative;
+      inset: auto;
+      align-self: center;
+      min-width: 0;
+    }
+
+    .art svg {
+      height: auto;
+    }
+  }
+
+  /* Phones: the arrangement made for them. */
+  @media (max-width: 44rem) {
+    .art .wide {
+      display: none;
+    }
+
+    .art .tall {
+      display: block;
+      max-height: 42svh;
     }
   }
 </style>

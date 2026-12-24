@@ -1,7 +1,8 @@
 ---
-// Where he is heading: a small satisfiability puzzle, because SAT solvers are part of the groundwork.
-// Five switches on the left, seven rules on the right, and a wire for every switch a rule mentions.
-// The reader solves it by hand or watches a real solver do it (motion/about.ts). Without JavaScript it
+// Where he is heading, and a small release to plan. Five switches on the left, seven rules on the
+// right, and a wire for every switch a rule mentions. The heading and the board share one set of
+// columns, so the text stands over the rules. The reader sets the switches by hand or watches the page
+// work them out (motion/about.ts). Without JavaScript it
 // is a readable list of switches and rules.
 import SplitWords from '@/components/SplitWords.astro';
 import { RULES, SWITCHES } from '@/config/about';
@@ -23,26 +24,24 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
   <div class="page in">
     <header class="head">
       <p class="label">Where I am heading</p>
-      <SplitWords as="h2" class="title" id="so-title" text="Deep learning, on solid proofs" />
-      <div class="text">
-        <p>
-          My next step is deep learning engineering. The groundwork is the mathematics behind machine learning and formal
-          methods: proofs in HOL, a higher-order logic theorem prover, and SAT solvers.
-        </p>
-        <p>
-          A SAT solver answers one question: can every rule hold at once? Here is a small one, with one answer among 32.
-          <span class="live">Flip the switches until all seven rules light up, or hand it to the solver.</span>
-        </p>
-      </div>
+      <SplitWords as="h2" class="title" id="so-title" text="Deep learning comes next" />
+      <p class="text">
+        My next step is deep learning engineering, built on the mathematics behind machine learning. Meanwhile I
+        ship products, and every release is a small exercise in logic. Here is one to try.
+      </p>
     </header>
 
-    <div class="board" data-sat data-rules={JSON.stringify(RULES.map((r) => r.needs))} data-rise>
+    <div class="plan" data-plan data-rules={JSON.stringify(RULES.map((r) => r.needs))} data-rise>
+      <div class="top">
+        <h3>Plan a release</h3>
+        <p>Five switches, seven rules, and only one setting that keeps them all.</p>
+      </div>
       <ul class="switches" role="list" aria-label="Switches">
         {
           SWITCHES.map((name, i) => (
             <li>
-              <label data-sat-switch>
-                <input type="checkbox" role="switch" autocomplete="off" data-sat-input={i} />
+              <label data-plan-switch>
+                <input type="checkbox" role="switch" autocomplete="off" data-plan-input={i} />
                 <span class="knob" aria-hidden="true" />
                 <span class="name">{name}</span>
               </label>
@@ -53,7 +52,7 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
       <svg class="wires" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
         {
           wires.map((w) => (
-            <g data-sat-wire data-true={!w.on ? '' : undefined}>
+            <g data-plan-wire data-true={!w.on ? '' : undefined}>
               <path class:list={['base', { off: !w.on }]} d={w.d} />
               <path class="lit" d={w.d} pathLength="1" />
             </g>
@@ -63,7 +62,7 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
       <ol class="rules" role="list" aria-label="Rules">
         {
           RULES.map((r, j) => (
-            <li data-sat-rule data-true={holds[j] ? '' : undefined}>
+            <li data-plan-rule data-true={holds[j] ? '' : undefined}>
               <span class="dot" aria-hidden="true" />
               <span class="no">{j + 1}</span>
               <span>{r.text}</span>
@@ -72,10 +71,10 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
         }
       </ol>
       <div class="bar">
-        <p class="say" data-sat-say aria-live="polite">Solid wire: that switch has to be on. Dashed wire: off.</p>
+        <p class="say" data-plan-say aria-live="polite">Flip the switches until every rule lights up.</p>
         <div class="act">
-          <button type="button" class="go" data-sat-solve>Solve it for me</button>
-          <button type="button" class="again" data-sat-reset>Start again</button>
+          <button type="button" class="go" data-plan-go>Show me</button>
+          <button type="button" class="again" data-plan-reset>Start again</button>
         </div>
       </div>
     </div>
@@ -84,13 +83,14 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
 
 <style>
   .so {
+    --cols: minmax(0, 0.9fr) minmax(6rem, 0.6fr) minmax(0, 1.1fr);
     border-top: var(--hairline);
     padding-block: var(--space-9);
   }
 
   .in {
     display: grid;
-    gap: var(--space-8);
+    gap: var(--space-7);
   }
 
   .head {
@@ -99,38 +99,70 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
   }
 
   .head :global(.title) {
-    max-width: 13ch;
+    max-width: 12ch;
     font-size: clamp(2rem, 5.4vw, 5rem);
     font-weight: 700;
     line-height: 1;
   }
 
   .text {
-    display: grid;
-    gap: var(--space-4);
     max-width: 38rem;
     color: var(--color-ink-muted);
+    font-size: var(--text-lead);
+    line-height: 1.5;
   }
 
   @media (min-width: 62rem) {
     .head {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      column-gap: var(--space-7);
+      grid-template-columns: var(--cols);
+      column-gap: 0;
       align-items: end;
     }
 
     .head .label {
       grid-column: 1 / -1;
     }
+
+    .head :global(.title) {
+      grid-column: 1 / 3;
+    }
+
+    .text {
+      padding-right: clamp(1rem, 2.4vw, 2.25rem);
+    }
   }
 
-  .board {
+  .plan {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(6rem, 0.6fr) minmax(0, 1.1fr);
+    grid-template-columns: var(--cols);
     border: 1px solid #2e2e2e;
     border-radius: var(--radius-card);
     background: var(--color-surface);
     overflow: hidden;
+  }
+
+  /* ---------- what it is, over the same columns ---------- */
+  .top {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    min-height: 5.5rem;
+    padding-block: var(--space-4);
+    border-bottom: 1px solid #2e2e2e;
+  }
+
+  h3 {
+    grid-column: 1 / 3;
+    padding-left: clamp(1rem, 2.6vw, 2.5rem);
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .top p {
+    padding-right: clamp(1rem, 2.4vw, 2.25rem);
+    color: var(--color-ink-muted);
   }
 
   .switches,
@@ -202,7 +234,7 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
     transform: translateX(1.5rem);
   }
 
-  /* The solver has not decided this one yet: the knob waits in the middle. */
+  /* Not decided yet: the knob waits in the middle. */
   [data-open] .knob {
     border-style: dashed;
     background: var(--color-bg);
@@ -317,7 +349,7 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
       animation: shake 380ms var(--ease-out);
     }
 
-    .board[data-solved] .dot {
+    .plan[data-solved] .dot {
       animation: pop 620ms var(--ease-expo) both;
       animation-delay: calc(var(--j, 0) * 60ms);
     }
@@ -357,7 +389,7 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
     min-height: 1.55em;
   }
 
-  .board[data-solved] .say {
+  .plan[data-solved] .say {
     color: var(--color-trace-ink);
   }
 
@@ -398,14 +430,34 @@ const holds = RULES.map((r) => r.needs.some((l) => l < 0));
     }
   }
 
-  :global(html:not(.js)) .live,
+  :global(html:not(.js)) .say,
   :global(html:not(.js)) .act {
     display: none;
   }
 
   @media (max-width: 48rem) {
-    .board {
-      grid-template-columns: 7.25rem 2.75rem minmax(0, 1fr);
+    .so {
+      --cols: 7.25rem 2.75rem minmax(0, 1fr);
+      padding-block: var(--space-8);
+    }
+
+    .in {
+      gap: var(--space-6);
+    }
+
+    .top {
+      gap: var(--space-2);
+      padding: var(--space-5) var(--space-4);
+    }
+
+    h3,
+    .top p {
+      grid-column: 1 / -1;
+      padding: 0;
+    }
+
+    .say {
+      flex-basis: 100%;
     }
 
     .switches,

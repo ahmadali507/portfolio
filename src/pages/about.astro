@@ -1,11 +1,11 @@
 ---
 // About: who he is, what he builds, where he is heading, and how to work with him. Four of the five
-// parts can be handled: the roles open, the product is assembled by scrolling, the puzzle can be solved,
+// parts can be handled: the roles open, the product is assembled by scrolling, the release can be planned,
 // and the clocks can be dragged. Every word is in the page without JavaScript.
 import Base from '@/layouts/Base.astro';
 import Hours from '@/components/Hours.astro';
 import Product from '@/components/Product.astro';
-import Solver from '@/components/Solver.astro';
+import Release from '@/components/Release.astro';
 import SplitWords from '@/components/SplitWords.astro';
 import Todo from '@/components/Todo.astro';
 import Who from '@/components/Who.astro';
@@ -32,7 +32,7 @@ const facts = [
     </section>
 
     <Product />
-    <Solver />
+    <Release />
     <Hours />
 
     <section class="facts" aria-labelledby="facts-title" data-chapter="The facts">
@@ -171,6 +171,28 @@ const facts = [
 
   .pill:hover {
     background: var(--color-trace);
+  }
+
+  /* Phones: less air between the parts, and the three links as one full row and one pair. */
+  @media (max-width: 48rem) {
+    .say {
+      min-height: 0;
+      padding-block: var(--space-8);
+    }
+
+    .facts {
+      padding-block: var(--space-8);
+    }
+
+    .next {
+      justify-content: space-between;
+      margin-top: var(--space-4);
+    }
+
+    .pill {
+      flex: 1 0 100%;
+      justify-content: center;
+    }
   }
 
   .under {

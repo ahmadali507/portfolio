@@ -1,5 +1,5 @@
 // The About page's own behaviour, loaded only there: the roles that drive the machine beside them, the
-// satisfiability puzzle with its solver, and the hour finder. Timing runs on gsap, so it shares the
+// release to plan, and the hour finder. Timing runs on gsap, so it shares the
 // one ticker. All three answer to the reader and keep working under reduced motion, where they
 // change state without travel.
 
@@ -16,7 +16,7 @@ export function mountAbout(doc: Document, core: MotionCore): void {
   // The page may have changed while this file was loading.
   if (!doc.querySelector('[data-about]')) return;
   const off = new AbortController();
-  const ends = [who(doc, core, off.signal), solver(doc, off.signal), hours(doc, off.signal)];
+  const ends = [who(doc, core, off.signal), plan(doc, off.signal), hours(doc, off.signal)];
   stop = () => {
     off.abort();
     for (const end of ends) end?.();
@@ -61,7 +61,7 @@ function who(doc: Document, core: MotionCore, signal: AbortSignal): (() => void)
   return () => core.removeFrame(frame);
 }
 
-// ---------- The puzzle ----------
+// ---------- The release plan ----------
 /** -1 undecided, 0 off, 1 on. */
 type Value = -1 | 0 | 1;
 type Step =
@@ -75,7 +75,7 @@ const literal = (l: number, values: Value[]): Value => {
   return v < 0 ? -1 : ((l > 0 ? v : 1 - v) as Value);
 };
 
-/** DPLL: guess a switch, follow what the rules force, and take the guess back when one breaks. */
+/** Guess a switch, follow what the rules force, and take the guess back when one breaks. */
 function solve(rules: number[][], count: number): Step[] {
   const values = new Array<Value>(count).fill(-1);
   const steps: Step[] = [];
@@ -118,17 +118,17 @@ function solve(rules: number[][], count: number): Step[] {
   return steps;
 }
 
-function solver(doc: Document, signal: AbortSignal): (() => void) | undefined {
-  const board = doc.querySelector<HTMLElement>('[data-sat]');
+function plan(doc: Document, signal: AbortSignal): (() => void) | undefined {
+  const board = doc.querySelector<HTMLElement>('[data-plan]');
   if (!board) return;
   const rules = JSON.parse(board.dataset.rules ?? '[]') as number[][];
-  const inputs = Array.from(board.querySelectorAll<HTMLInputElement>('[data-sat-input]'));
-  const labels = inputs.map((i) => i.closest<HTMLElement>('[data-sat-switch]')!);
-  const rows = Array.from(board.querySelectorAll<HTMLElement>('[data-sat-rule]'));
-  const wires = Array.from(board.querySelectorAll<SVGElement>('[data-sat-wire]'));
-  const say = board.querySelector<HTMLElement>('[data-sat-say]');
-  const go = board.querySelector<HTMLButtonElement>('[data-sat-solve]');
-  const again = board.querySelector<HTMLButtonElement>('[data-sat-reset]');
+  const inputs = Array.from(board.querySelectorAll<HTMLInputElement>('[data-plan-input]'));
+  const labels = inputs.map((i) => i.closest<HTMLElement>('[data-plan-switch]')!);
+  const rows = Array.from(board.querySelectorAll<HTMLElement>('[data-plan-rule]'));
+  const wires = Array.from(board.querySelectorAll<SVGElement>('[data-plan-wire]'));
+  const say = board.querySelector<HTMLElement>('[data-plan-say]');
+  const go = board.querySelector<HTMLButtonElement>('[data-plan-go]');
+  const again = board.querySelector<HTMLButtonElement>('[data-plan-reset]');
   if (!say || !go || !again) return;
   const hint = say.textContent ?? '';
   const values = inputs.map((i) => (i.checked ? 1 : 0) as Value);
@@ -170,7 +170,7 @@ function solver(doc: Document, signal: AbortSignal): (() => void) | undefined {
         halt();
         values[i] = input.checked ? 1 : 0;
         const held = paint();
-        say.textContent = held === rules.length ? 'All seven rules hold. That is the only answer there is.' : `${held} of ${rules.length} rules hold.`;
+        say.textContent = held === rules.length ? 'All seven rules hold. That is the only setting that works.' : `${held} of ${rules.length} rules hold.`;
       },
       { signal },
     );

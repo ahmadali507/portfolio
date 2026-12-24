@@ -218,13 +218,21 @@ const pad = (n: number) => String(n).padStart(2, '0');
     height: 0.75rem;
   }
 
-  /* Tall screens: the stack on top, the open layer under it. */
+  /* Tall screens: the stack on top, the open layer under it, and a shorter scroll per layer. */
   @media (max-width: 56rem) {
+    .pr:not([data-live]) {
+      padding-block: var(--space-8);
+    }
+
+    .pr[data-live] {
+      height: calc(var(--n) * 50svh + 100svh);
+    }
+
     .pr[data-live] .in {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
       row-gap: var(--space-3);
-      padding-block: calc(var(--header-h) + var(--space-5)) var(--space-6);
+      padding-block: calc(var(--header-h) + var(--space-5)) var(--space-5);
     }
 
     .pr[data-live] .stage {

@@ -34,7 +34,7 @@ export const PERSON = {
   companyRole: 'Leads AI automation and SaaS development.',
   freelance: '38+ projects, 18 of them on Upwork, where he is Top Rated. Started there as a freelancer before co-founding the agency.',
   positioning: 'I build software products end to end and ship them for paying clients.',
-  direction: 'Moving toward deep learning engineering, on foundations in ML mathematics and formal methods.',
+  direction: 'Moving toward deep learning engineering, on foundations in ML mathematics.',
 } as const;
 
 /**

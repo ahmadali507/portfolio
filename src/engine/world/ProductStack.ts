@@ -165,6 +165,7 @@ export class ProductStack implements WorldPart {
   private boxW = 1;
   private boxH = 1;
   private centre = 0;
+  private span = 4.35;
   private zoom = 1;
   private yaw = YAW;
   private pitch = PITCH;
@@ -555,7 +556,9 @@ export class ProductStack implements WorldPart {
     const wpp = (2 * Math.tan(MathUtils.degToRad(this.ctx.camera.fov / 2)) * CAM_Z) / Math.max(1, this.viewH);
     this.pitch = damp(this.pitch, PITCH + (whole ? 0.08 : 0), 3.2, dt);
     // Close up the plate may use the whole width of the stage, and never more.
-    const scale = Math.min(((this.boxH * wpp) / 5.9) * this.zoom, (this.boxW * wpp) / 4.35);
+    // A phone has little width, so there one plate uses the page margins too, and the whole stack does not.
+    this.span = damp(this.span, this.viewW < 900 ? (whole ? 4.7 : 3.8) : 4.35, 3.6, dt);
+    const scale = Math.min(((this.boxH * wpp) / 5.9) * this.zoom, (this.boxW * wpp) / this.span);
     const pitch = this.pitch + this.tiltX;
     const y = this.py + (1 - motion.skillIn - motion.skillOut) * motion.view;
     this.root.position.set((this.px - this.viewW / 2) * wpp, (this.viewH / 2 - y) * wpp - this.centre * Math.cos(pitch) * scale, 0);

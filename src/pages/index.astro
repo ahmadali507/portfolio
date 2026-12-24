@@ -559,9 +559,25 @@ const firstRole = ROLES[0];
       background: none;
     }
 
-    /* Room for the chips, the picture, and the words under it. */
+    /* The chips, the picture, and the words: three rows. Every card is as tall as the tallest one,
+       so no card in the pile shows under the one on top of it. */
+    .stack {
+      grid-auto-rows: 1fr;
+    }
+
+    .card {
+      display: grid;
+    }
+
     .card-in {
-      min-height: calc(16.5rem + max(16.5rem, 43vw));
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: var(--space-5);
+      min-height: 0;
+    }
+
+    .card-top {
+      order: -1;
     }
   }
 
