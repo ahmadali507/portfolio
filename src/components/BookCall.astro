@@ -1,0 +1,54 @@
+---
+// A button that books a call in Calendly. The calendar opens over the page (scripts/booking.ts) and
+// nothing is loaded from Calendly before the visitor asks for it. Without JavaScript it is a plain
+// link to the same calendar. With no link in config/site.ts it renders nothing.
+import { BOOKING } from '@/config/site';
+
+interface Props {
+  label?: string;
+}
+const { label = 'Book a call' } = Astro.props;
+---
+
+{
+  BOOKING.url && (
+    <a class="book" href={BOOKING.url} target="_blank" rel="noopener" data-book>
+      {label}
+    </a>
+  )
+}
+
+<script>
+  import '@/scripts/booking';
+</script>
+
+<style>
+  .book {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding-inline: var(--space-6);
+    border: 1px solid var(--color-ink);
+    border-radius: 999px;
+    color: var(--color-ink);
+    font-size: var(--text-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-med) var(--ease-out),
+      color var(--dur-med) var(--ease-out);
+  }
+
+  .book:hover {
+    background: var(--color-ink);
+    color: var(--color-bg);
+  }
+
+  .book:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 3px;
+  }
+</style>

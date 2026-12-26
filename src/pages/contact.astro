@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import BookCall from '@/components/BookCall.astro';
 import ContactForm from '@/components/ContactForm.astro';
 import Todo from '@/components/Todo.astro';
 import { CONTACT } from '@/config/site';
@@ -29,6 +30,8 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
     <section aria-label="Write to me">
       <ContactForm />
     </section>
+    <div class="other">
+    <BookCall label="Book a call instead" />
     <ul role="list" class="handles ground" aria-label="Other ways to reach me">
       {CONTACT.map((c) => (
         <li>
@@ -43,6 +46,7 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
         </li>
       ))}
     </ul>
+    </div>
     </div>
   </article>
 </Base>
@@ -74,8 +78,16 @@ const SAY: Record<string, string> = { Email: 'By email', Phone: 'By phone', GitH
     padding-block: var(--space-5) var(--space-9);
   }
 
+  .other {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+
   .handles {
-    align-self: start;
+    width: 100%;
     border-top: var(--rule-strong);
   }
 

@@ -294,3 +294,9 @@ Ahmad said the 3D effects and the project motion graphics were poor and badly ti
 - **Class names in `global.css` must not be reused in a component.** The split-flap board added a global `.board` rule, which broke the About board of the same name.
 - **A contact form on the home and contact pages.** Ahmad asked for it, so a visitor can write without opening an email app. Three fields post to `api/contact.js`, a Vercel function that sends through Resend with a plain `fetch`, so there is no new dependency. It has a hidden trap field, an origin check, length limits, and a light rate limit. Chosen over a form service because the messages pass through one company fewer. Cost: the site now has one piece that runs on a server, and it needs a key in Vercel.
 - **The deep learning section is gone from About; the experience line takes its place.** It is the home page component with a `full` setting that lists what each job involved, from the Experience rows in `docs/CONTENT.md`. The release board and its code are deleted.
+
+## 2026-12-26
+
+- **Calls are booked through Calendly, opened over the page.** Ahmad asked for it. The calendar is a plain `iframe` in a `dialog`, made on click, so there is no Calendly script and no request to Calendly before a visitor asks. Buttons sit in the closing section, on Contact, under the clocks on About, and after a sent message.
+- **The form will send from the site's own domain, on a Resend account kept apart from client work.** A signed sender on ahmadalishahid.dev plus a Gmail filter is what keeps messages out of spam.
+- **The form sends as `website@ahmadalishahid.dev`, and Ahmad answers as `contact@`.** Mail to contact@ is forwarded to his Gmail by Namecheap, which needs no code. The two addresses differ on purpose: Gmail treats mail from an address its owner replies from as his own, and then ignores the visitor's Reply-To.

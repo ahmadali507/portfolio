@@ -66,6 +66,11 @@ export const CONTACT: readonly ContactHandle[] = [
   { label: 'Upwork', handle: 'upwork.com/freelancers/~0114ef753317b334f4', href: 'https://www.upwork.com/freelancers/~0114ef753317b334f4', placeholder: false },
 ];
 
+/**
+ * The Calendly page for booking a call. Every "Book a call" button hides while this is empty.
+ */
+export const BOOKING: { url: string } = { url: 'https://calendly.com/ahmad-ali-000507/30min' };
+
 export const NAV = [
   { label: 'Work', href: '/work/' },
   { label: 'About', href: '/about/' },

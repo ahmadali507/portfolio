@@ -3,6 +3,7 @@
 // twenty-four bars that stand tall while it is daytime in that place. Dragging the marker (or the arrow
 // keys on the slider) reads the same moment everywhere. It works out the time zones in the browser
 // (motion/about.ts), so summer time is always right. Without JavaScript the sentence stands alone.
+import BookCall from '@/components/BookCall.astro';
 import { CLOCKS } from '@/config/about';
 import { PERSON } from '@/config/site';
 ---
@@ -52,6 +53,7 @@ import { PERSON } from '@/config/site';
         <button type="button" data-hours-now>Back to now</button>
       </div>
     </div>
+    <div class="book"><BookCall label="Book that hour" /></div>
   </div>
 </section>
 
@@ -249,6 +251,10 @@ import { PERSON } from '@/config/site';
   .foot input {
     width: 100%;
     accent-color: var(--color-trace);
+  }
+
+  .book:not(:has(a)) {
+    display: none;
   }
 
   .note {

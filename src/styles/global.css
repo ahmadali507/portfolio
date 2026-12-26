@@ -443,3 +443,72 @@ a {
 [data-trail] [data-work] .pin {
   z-index: 2;
 }
+
+/* ---------- the booking calendar (scripts/booking.ts) ----------
+   Made on demand, outside any component, so its styles live here. */
+html:has(.booking[open]) {
+  overflow: hidden;
+}
+
+.booking {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(0.5rem, 3vw, 2.5rem);
+  border: 0;
+  background: transparent;
+  overscroll-behavior: contain;
+}
+
+.booking[open] {
+  display: grid;
+  place-items: center;
+}
+
+.booking::backdrop {
+  background: rgb(0 0 0 / 0.82);
+}
+
+.booking > div {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 64rem);
+  height: min(100%, 50rem);
+  border: 1px solid #2e2e2e;
+  border-radius: var(--radius-card);
+  background: #0d0d0d;
+  overflow: hidden;
+}
+
+.booking button {
+  justify-self: end;
+  min-height: 3rem;
+  padding-inline: var(--space-5);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-mono);
+  font-weight: 700;
+}
+
+.booking button:hover {
+  color: var(--color-trace-ink);
+}
+
+.booking p {
+  position: absolute;
+  inset: 50% 0 auto;
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+
+.booking iframe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

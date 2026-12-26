@@ -4,6 +4,7 @@ import WorkGallery from '@/components/WorkGallery.astro';
 import Experience from '@/components/Experience.astro';
 import Skills from '@/components/Skills.astro';
 import Testimonials from '@/components/Testimonials.astro';
+import BookCall from '@/components/BookCall.astro';
 import ContactForm from '@/components/ContactForm.astro';
 import CapabilityArt from '@/components/CapabilityArt.astro';
 import { FIRST_NAME, FULL_NAME, PERSON, ROLES, SURNAME } from '@/config/site';
@@ -136,6 +137,7 @@ const firstRole = ROLES[0];
         <h2 class="sec-title cta-title" id="cta-title" data-slide><span class="dim">Start a</span><span>project</span></h2>
         <p class="lead">Say what the system should do, who will use it, and when it needs to ship.</p>
         <div class="actions">
+          <BookCall />
           <a class="under" href="/estimate/">Get an estimate first</a>
           <a class="under" href="/contact/">Other contacts</a>
         </div>

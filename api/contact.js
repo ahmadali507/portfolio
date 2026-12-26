@@ -4,14 +4,14 @@
 // Settings live in the Vercel project, never in the repository:
 //   RESEND_API_KEY  required; without it the form offers the visitor's own email app instead
 //   CONTACT_TO      optional; where messages go
-//   CONTACT_FROM    optional; a sender on a domain verified in Resend. The default sender can only
-//                   write to the address that owns the Resend account.
+//   CONTACT_FROM    optional; the sender, on a domain verified in Resend. It must not be an address Ahmad
+//                   replies from in Gmail, or Gmail takes the message for his own and ignores Reply-To.
 //
 // Nothing is stored. The visitor can only ever write to CONTACT_TO, so it cannot be used to send mail
 // to anyone else.
 
 const TO = process.env.CONTACT_TO || 'ahmad.ali.000507@gmail.com';
-const FROM = process.env.CONTACT_FROM || 'Portfolio <onboarding@resend.dev>';
+const FROM = process.env.CONTACT_FROM || 'Ahmad Ali website <website@ahmadalishahid.dev>';
 const LIMIT = { name: 100, email: 200, message: 5000 };
 const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 

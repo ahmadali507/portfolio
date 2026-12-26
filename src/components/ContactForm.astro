@@ -3,6 +3,7 @@
 // which emails it. scripts/contact.ts sends it without leaving the page; without JavaScript it posts
 // like any form and the server answers with a page. If the server cannot send, the visitor's words go
 // into their own email app, so nothing they wrote is lost.
+import BookCall from '@/components/BookCall.astro';
 import { CONTACT } from '@/config/site';
 
 const email = CONTACT.find((c) => c.label === 'Email')?.handle ?? '';
@@ -38,7 +39,10 @@ const email = CONTACT.find((c) => c.label === 'Email')?.handle ?? '';
   <div class="sent" tabindex="-1" data-contact-sent hidden>
     <p class="big">Thank you<span data-contact-name></span>.</p>
     <p>Your message is in my inbox. I will answer at <b data-contact-to></b>.</p>
-    <button type="button" class="plain" data-contact-again>Write another</button>
+    <div class="end">
+      <BookCall label="Book a call too" />
+      <button type="button" class="plain" data-contact-again>Write another</button>
+    </div>
   </div>
 </div>
 
@@ -219,7 +223,6 @@ const email = CONTACT.find((c) => c.label === 'Email')?.handle ?? '';
   }
 
   .plain {
-    margin-top: var(--space-3);
     border: 1px solid #5a5a5a;
     background: transparent;
     color: var(--color-ink);
