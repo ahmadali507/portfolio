@@ -472,43 +472,113 @@ html:has(.booking[open]) {
   background: rgb(0 0 0 / 0.82);
 }
 
+/* White, so the panel and the calendar inside it are one sheet. */
 .booking > div {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr);
-  width: min(100%, 64rem);
-  height: min(100%, 50rem);
-  border: 1px solid #2e2e2e;
+  align-items: center;
+  width: min(100%, 42.5rem);
+  height: min(100%, 48rem);
   border-radius: var(--radius-card);
-  background: #0d0d0d;
+  background: #fff;
+  color: #111;
+  color-scheme: light;
   overflow: hidden;
 }
 
-.booking button {
-  justify-self: end;
-  min-height: 3rem;
-  padding-inline: var(--space-5);
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-size: var(--text-mono);
+.booking h2 {
+  padding-left: clamp(1.25rem, 3vw, 2rem);
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* A cross in a circle, 44px across. */
+.booking button {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: #ededed;
+  transition: background-color var(--dur-med) var(--ease-out);
+}
+
+.booking button::before,
+.booking button::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 2px;
+  background: #111;
+  transform: rotate(45deg);
+}
+
+.booking button::after {
+  transform: rotate(-45deg);
 }
 
 .booking button:hover {
-  color: var(--color-trace-ink);
+  background: #d9d9d9;
+}
+
+.booking button:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
 }
 
 .booking p {
   position: absolute;
   inset: 50% 0 auto;
   text-align: center;
-  color: var(--color-ink-muted);
+  color: #5a5a5a;
 }
 
 .booking iframe {
   position: relative;
+  grid-column: 1 / -1;
   width: 100%;
   height: 100%;
   border: 0;
+  border-top: 1px solid #e4e4e4;
+}
+
+/* Phones: a full sheet from the bottom edge, so the calendar has all the room there is. */
+@media (max-width: 40rem) {
+  .booking {
+    padding: 0.75rem 0 0;
+  }
+
+  .booking > div {
+    height: 100%;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .booking[open] > div {
+    animation: booking-in 520ms var(--ease-expo) both;
+  }
+
+  .booking[open]::backdrop {
+    animation: booking-dim 300ms var(--ease-out) both;
+  }
+}
+
+@keyframes booking-in {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+
+@keyframes booking-dim {
+  from {
+    opacity: 0;
+  }
 }

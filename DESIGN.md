@@ -29,6 +29,7 @@ Direction: **Glass Deck, dark.** Set by Ahmad's instructions on 2026-11-15 and 2
 - The accent is amber `#FFB224`, chosen by Ahmad on 2026-11-23 (cobalt was tried first the same day). It is a flat color, used sparingly: marks, the caret, the journey line, the trail, and the main call to action. Still banned: purple, indigo, or violet gradients and other primaries (`from-purple-500`, `to-indigo-600`, `#6366f1`, `#7c3aed`, and similar).
 - No generic three-column symmetrical feature or project cards with `rounded-xl` plus `shadow-lg`. Full-width stacking cards are the only card pattern.
 - No glowing neon borders. No glassmorphism (`backdrop-blur`) on cards. The header and its menu are the one exception, at Ahmad's request on 2026-12-23. Gloss comes from real reflections in WebGL and one-pixel highlights in CSS, not from blur.
+- One light surface: the booking calendar, because Calendly's own page inside it cannot be restyled and clashes on dark.
 - No decorative floating 3D primitives. No aimlessly spinning torus knots, icosahedrons, or wireframe spheres. The only 3D objects are the hero's machines, the skills cube, the product stack on the About page, the split-flap board, and the project screens. Each one says something about the work.
 - No pill badges with sparkle glyphs or emoji above section headings. No emoji used as icons.
 - No gradient-filled heading text.

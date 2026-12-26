@@ -4,10 +4,18 @@
 
 function open(link: HTMLAnchorElement): void {
   const url = new URL(link.href);
-  // Calendly applies the colours on its paid plans and ignores them on the free one.
-  url.searchParams.set('background_color', '0d0d0d');
-  url.searchParams.set('text_color', 'ffffff');
-  url.searchParams.set('primary_color', 'ffb224');
+  // Black on white. Calendly mixes its own tints from these, and on a dark ground or with the accent they
+  // clash: brown days, a peach hour beside an orange button, white fields. This set stays grey throughout,
+  // and it still fits if the plan ends and Calendly falls back to its own light colours.
+  const look = {
+    embed_domain: location.hostname,
+    embed_type: 'Inline',
+    hide_event_type_details: '1',
+    background_color: 'ffffff',
+    text_color: '111111',
+    primary_color: '111111',
+  };
+  for (const [key, value] of Object.entries(look)) url.searchParams.set(key, value);
   for (const key of ['name', 'email']) {
     const typed = document.querySelector<HTMLInputElement>(`[data-contact] input[name="${key}"]`)?.value.trim();
     if (typed) url.searchParams.set(key, typed);
@@ -17,6 +25,8 @@ function open(link: HTMLAnchorElement): void {
   dialog.className = 'booking';
   dialog.setAttribute('aria-label', 'Book a call');
   dialog.setAttribute('data-lenis-prevent', '');
+  const title = document.createElement('h2');
+  title.textContent = 'Book a call';
   const wait = document.createElement('p');
   wait.textContent = 'Opening the calendar';
   const frame = document.createElement('iframe');
@@ -25,10 +35,10 @@ function open(link: HTMLAnchorElement): void {
   frame.addEventListener('load', () => wait.remove());
   const close = document.createElement('button');
   close.type = 'button';
-  close.textContent = 'Close';
+  close.setAttribute('aria-label', 'Close the calendar');
   close.addEventListener('click', () => dialog.close());
   const panel = document.createElement('div');
-  panel.append(close, wait, frame);
+  panel.append(title, close, wait, frame);
   dialog.append(panel);
   // A click beside the calendar closes it too.
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
