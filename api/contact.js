@@ -11,6 +11,8 @@
 // to anyone else.
 
 const TO = process.env.CONTACT_TO || 'ahmad.ali.000507@gmail.com';
+// The address on the site. It forwards to the same inbox.
+const PUBLIC = 'contact@ahmadalishahid.dev';
 const FROM = process.env.CONTACT_FROM || 'Ahmad Ali website <website@ahmadalishahid.dev>';
 const LIMIT = { name: 100, email: 200, message: 5000 };
 const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
@@ -72,7 +74,7 @@ export async function POST(request) {
   }
 
   const key = process.env.RESEND_API_KEY;
-  if (!key) return reply(request, 503, 'setup', `The form cannot send right now. Please write to ${TO}.`);
+  if (!key) return reply(request, 503, 'setup', `The form cannot send right now. Please write to ${PUBLIC}.`);
 
   const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
   if (tooMany(ip)) return reply(request, 429, 'often', 'That is a lot of messages in a short time. Please wait ten minutes.');
@@ -96,5 +98,5 @@ export async function POST(request) {
   } catch (error) {
     console.error('contact: Resend did not answer', error instanceof Error ? error.name : '');
   }
-  return reply(request, 502, 'mail', `The message could not be sent. Please write to ${TO}.`);
+  return reply(request, 502, 'mail', `The message could not be sent. Please write to ${PUBLIC}.`);
 }

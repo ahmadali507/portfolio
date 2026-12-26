@@ -35,7 +35,7 @@ The only source of facts about Ahmad for this site. Nothing outside this file ma
 | Endorsement | A recorded video from a client Ahmad names as Samuel (Drive: OnePercent folder, Testimonials, "AHMAD ENDORSEMENT.mp4"). The site quotes it from the automatic captions, corrected only where a word was plainly misheard: "upward" to Upwork, "Amad" to Ahmad, "on parallel" to unparalleled, "take leads" to tech lead. The quote includes the client's own figures (14 years on Upwork, over $100,000 invested, more than 70 contractors). Ahmad asked for it to be shown on 2026-11-23. Before launch: check every line against the recording, and confirm Samuel's permission and how his name and company may appear. | Draft only |              |
 | Domain | https://ahmadalishahid.dev | Confirmed | 2026-12-24 |
 | Role on projects | Main developer, designer, and software engineer, from scratch to production. Applies to Codesmash, MenuMatch, Prepify, EchoSign, OrderlyFlow, and HundredPov. | Confirmed | 2026-12-24 |
-| Contact | Email ahmad.ali.000507@gmail.com; phone +92 329 7601402; github.com/ahmadali507; linkedin.com/in/ahmad-ali-shahid-22a5602b1. Supplied by Ahmad on 2026-12-24 to be shown across the site. | Confirmed | 2026-12-24 |
+| Contact | Email contact@ahmadalishahid.dev, which forwards to his Gmail (since 2026-12-26; the Gmail address itself is no longer shown); phone +92 329 7601402; github.com/ahmadali507; linkedin.com/in/ahmad-ali-shahid-22a5602b1. Supplied by Ahmad on 2026-12-24 to be shown across the site. | Confirmed | 2026-12-24 |
 
 ## Never publish
 

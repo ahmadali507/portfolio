@@ -57,9 +57,9 @@ export interface ContactHandle {
   placeholder: boolean;
 }
 
-/** Contact handles, supplied by Ahmad for the site on 2026-12-24 (docs/CONTENT.md, row "Contact"). */
+/** Contact handles, supplied by Ahmad for the site on 2026-12-24, the email address on 2026-12-26 (docs/CONTENT.md, row "Contact"). */
 export const CONTACT: readonly ContactHandle[] = [
-  { label: 'Email', handle: 'ahmad.ali.000507@gmail.com', href: 'mailto:ahmad.ali.000507@gmail.com', placeholder: false },
+  { label: 'Email', handle: 'contact@ahmadalishahid.dev', href: 'mailto:contact@ahmadalishahid.dev', placeholder: false },
   { label: 'Phone', handle: '+92 329 7601402', href: 'tel:+923297601402', placeholder: false },
   { label: 'GitHub', handle: 'github.com/ahmadali507', href: 'https://github.com/ahmadali507', placeholder: false },
   { label: 'LinkedIn', handle: 'linkedin.com/in/ahmad-ali-shahid-22a5602b1', href: 'https://www.linkedin.com/in/ahmad-ali-shahid-22a5602b1', placeholder: false },
